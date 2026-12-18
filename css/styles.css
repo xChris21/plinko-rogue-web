@@ -1,0 +1,1127 @@
+/* Plinko Rogue · Stile
+   Beide Schriften liegen lokal im Paket: die App startet ohne Netz,
+   und die Store-Pruefung sieht keine Anfrage an fremde Server. */
+@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;
+  src:url(../fonts/PressStart2P.ttf) format('truetype');font-display:block}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;
+  src:url(../fonts/IBMPlexSans-400-latin-ext.woff2) format('woff2');
+  unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;
+  src:url(../fonts/IBMPlexSans-400-latin.woff2) format('woff2');
+  unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:500;font-display:swap;
+  src:url(../fonts/IBMPlexSans-500-latin-ext.woff2) format('woff2');
+  unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:500;font-display:swap;
+  src:url(../fonts/IBMPlexSans-500-latin.woff2) format('woff2');
+  unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:600;font-display:swap;
+  src:url(../fonts/IBMPlexSans-600-latin-ext.woff2) format('woff2');
+  unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:600;font-display:swap;
+  src:url(../fonts/IBMPlexSans-600-latin.woff2) format('woff2');
+  unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+  :root{
+    --bg:#0c1017; --panel:#141a24; --panel2:#1a2130; --line:#26314463;
+    --text:#eaeef6; --muted:#8b95a8;
+    --ember:#ff7a33; --ember2:#ffb347; --gold:#ffd257; --cyan:#54e0ff; --hot:#ff4d2e;
+    --danger:#ff5d5d;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overscroll-behavior:none}
+  body{
+    /* Auf Telefonen fuellt #app die Breite vollstaendig aus und dieser
+       Hintergrund ist unsichtbar. Auf Tablets und im Browserfenster
+       bleiben links und rechts Streifen frei — die bekommen dieselbe
+       Esse-Glut wie das Spielfeld, damit die Spalte gerahmt statt
+       abgeschnitten wirkt. */
+    background:
+      radial-gradient(ellipse 120% 60% at 50% 108%, #ff7a3322, transparent 70%),
+      linear-gradient(180deg, #0a0e16, #05070b 60%, #04050a);
+    color:var(--text);
+    font-family:'IBM Plex Sans',system-ui,sans-serif;
+    display:flex; justify-content:center;
+    user-select:none;-webkit-user-select:none;
+  }
+  /* Weiche Kante zwischen Rahmen und Spielfeld statt harter Schnittlinie */
+  @media (min-width:441px){
+    #app{ box-shadow:0 0 0 1px #ffffff0d, 0 0 60px #00000099; }
+  }
+  /* Sicherheitsabstand zur Statusleiste. Als Variable statt env() direkt,
+     damit die Layoutpruefung ihn nachstellen kann — env() laesst sich im
+     Browsertest nicht setzen, eine Variable schon. */
+  :root{ --safe-top: env(safe-area-inset-top, 0px) }
+  #app{
+    width:min(100vw,440px);
+    /* 100dvh gibt es erst ab Chrome 108 / Safari 15.4. Das
+       Deployment-Target ist iOS 14, und alte Android-WebViews
+       kommen ebenfalls vor — ohne den vh-Rueckfall haette das
+       App-Geruest dort gar keine Hoehe. */
+    height:100vh;
+    height:100dvh;
+    display:flex; flex-direction:column;
+    background:var(--bg); position:relative; overflow:hidden;
+  }
+  /* ---------- HUD ---------- */
+  #hud{
+    display:flex; align-items:center; gap:6px;
+    padding:calc(var(--safe-top) + 8px) 10px 6px;
+  }
+  #hudChips{ display:flex; align-items:center; gap:7px; flex:1 1 auto; min-width:0;
+    overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  #hudChips::-webkit-scrollbar{ display:none }
+  #hudChips>*{ flex:0 0 auto }
+  #hudBtns{ display:flex; align-items:center; gap:2px; flex:0 0 auto }
+  /* min-height wie beim Kaufknopf daneben. Gemessen waren die Chips
+     21 bis 25 Punkte hoch, der Knopf 44 — die Reihe sah aus, als sei
+     ein Element zu gross geraten. Angeglichen wird nach OBEN: Der Knopf
+     ist ein Tippziel und darf die 44 Punkte nicht unterschreiten. */
+  .hud-chip{
+    font-family:'Press Start 2P',monospace; font-size:8.5px;
+    background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:5px 8px; min-height:44px; display:flex; align-items:center; gap:5px;
+    letter-spacing:.3px; white-space:nowrap;
+  }
+  #waveChip{color:var(--ember2)}
+  #goldChip{color:var(--gold)}
+  #ballsChip{color:var(--cyan); flex:1; justify-content:flex-start}
+  .ball-dot{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#dff6ff,var(--cyan) 60%,#1a7c99);box-shadow:0 0 6px #54e0ff88}
+  .ball-dot.spent{background:#232c3c;box-shadow:none}
+  #btnBuyBall{
+    font-family:'Press Start 2P',monospace;font-size:7px;
+    background:linear-gradient(180deg,#20293a,#161d2a); color:var(--gold);
+    border:1px solid #3a4661; border-radius:8px; padding:6px 8px; min-height:44px;
+  }
+  #btnBuyBall:disabled{opacity:.35}
+  /* Enge Stufe: erste Sparmassnahme, wenn die Reihe nicht in eine Zeile
+     passt. Siehe hudEinpassen() in game.js. */
+  #hudChips.eng{ gap:4px }
+  #hudChips.eng .hud-chip{ padding:5px 5px; gap:3px }
+  #hudChips.eng #btnBuyBall{ padding:6px 5px }
+  /* Letzte Stufe, nur für sehr schmale Geräte (320 Pixel und darunter). */
+  #hudChips.enger .hud-chip{ font-size:7.5px; padding:5px 4px }
+  #hudChips.enger #btnBuyBall{ font-size:6.5px; padding:6px 4px }
+  /* Ton und Menue sind die am haeufigsten getippten Knoepfe im Spiel und
+     waren mit 26 Punkten die kleinsten. Jetzt auf Store-Mass. */
+  #btnMute,#btnMenu{background:none;border:none;color:var(--muted);padding:0;line-height:0;
+    min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}
+  #btnMenu{font-size:18px}
+  /* ---------- Boss bar ---------- */
+  #bossbar{padding:2px 12px 4px}
+  #bossName{
+    font-family:'Press Start 2P',monospace; font-size:8px;
+    letter-spacing:.8px; color:var(--muted); text-transform:uppercase;
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+    gap:2px 8px;
+  }
+  /* min-width sorgt dafuer, dass die Lebenspunkte lieber in die naechste
+     Zeile rutschen, als den Namen auf wenige Pixel zusammenzudruecken —
+     bei Welle 99 blieben davon vier Pixel uebrig. */
+  #bossNameTxt{ min-width:60%; flex:1 1 60%; white-space:normal; line-height:1.35;
+    overflow-wrap:anywhere }
+  /* Der Wellen-Modifikator als eigener Warnchip unter dem Bossnamen. */
+  #bossMod{
+    display:inline-flex; align-items:center; gap:4px; margin-top:3px;
+    font-family:'Press Start 2P',monospace; font-size:7px; letter-spacing:.5px;
+    color:#ffcf5c; background:#2a1d08; border:1px solid #5a4413;
+    border-radius:6px; padding:3px 7px; line-height:1.3;
+  }
+  #bossMod[hidden]{ display:none }
+  #bossHpTxt{ flex:0 0 auto; white-space:nowrap; margin-left:auto }
+  #bossHpWrap{height:10px;border-radius:5px;background:#1a2130;border:1px solid var(--line);overflow:hidden;margin-top:3px}
+  #bossHp{height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,var(--hot),var(--ember),var(--ember2));transition:width .18s ease;box-shadow:0 0 10px #ff7a3366}
+  /* ---------- Combo (Schmiede-Hitze) ---------- */
+  #heatWrap{padding:4px 12px 6px;display:flex;align-items:center;gap:8px}
+  #heatLabel{font-family:'Press Start 2P',monospace;font-size:7px;letter-spacing:0;color:var(--muted);white-space:nowrap}
+  #heatBar{flex:1;height:6px;background:#151b27;border-radius:3px;overflow:hidden}
+  #heatFill{height:100%;width:0%;background:linear-gradient(90deg,#5a3a20,var(--ember),var(--gold),#fff8dd);transition:width .12s linear}
+  #heatMult{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--ember2);min-width:38px;text-align:right}
+  /* ---------- Stage ---------- */
+  #stage{flex:1;position:relative;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+  /* ---------- Overlays ---------- */
+  /* Overlays spannen ueber das GANZE Geruest, nicht nur ueber das
+     Spielfeld.
+     Vorher lagen sie in #stage, und #stage ist flex:1 — jeder Punkt, den
+     das HUD wuchs, fehlte jedem Overlay. Messbar wurde das, als die
+     Boss-Zeile bei langen Namen umbrach: dann scrollte ploetzlich die
+     Sprachliste. Die Kopplung ist damit weg, und die Overlays decken
+     das HUD mit ab, wie man es von einem Pausenmenue erwartet. */
+  .overlay{
+    position:absolute;left:0;right:0;top:calc(-1 * var(--hud-h,0px));bottom:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#0b0f16ee;backdrop-filter:blur(3px);z-index:10;text-align:center;
+    /* Seit die Overlays ueber das HUD hinaufreichen, laufen sie sonst
+       unter die Statusleiste. Vorher deckte nur das HUD diesen Streifen
+       ab — auf Android stand die Shop-Ueberschrift dann in der Leiste. */
+    padding:calc(var(--safe-top) + 22px) 22px 22px;
+    overflow-y:auto;
+  }
+  #ovAltar{justify-content:flex-start;padding-top:calc(var(--safe-top) + 24px);padding-bottom:40px}
+  /* Das Menue darf scrollen. Es traegt seit der Zusammenfuehrung drei
+     Reiter, und der Garderoben-Reiter ist mit fuenfzig Huellen laenger
+     als jeder Bildschirm. */
+  #ovPause{justify-content:flex-start;overflow-y:auto;padding:calc(var(--safe-top) + 20px) 16px 40px}
+  .menutabs{max-width:330px;margin:8px auto 4px}
+  #menuSpiel,#menuEin,#menuGarde{display:flex;flex-direction:column;align-items:center;
+    width:100%;max-width:330px}
+  #menuSpiel[hidden],#menuEin[hidden],#menuGarde[hidden]{display:none}
+  #menuTabs .ownchip[hidden]{display:none}
+  .overlay.hidden{display:none}
+
+  /* Im Hauptmenü sagen Wellenanzeige, Boss-Leiste, Hitze-Balken und die
+     leeren Artefakt-Slots nichts aus — sie sahen dort nach kaputter
+     Oberfläche aus. Das animierte Brett bleibt als Kulisse stehen.
+     Der Ton-Schalter bleibt erreichbar, Kamera und Menü nicht: beide
+     tun im Titelmodus ohnehin nichts. */
+  #app.title-only #hudChips,
+  #app.title-only #bossbar,
+  #app.title-only #heatWrap,
+  #app.title-only #itemBar,
+  #app.title-only #relicBar,
+  #app.title-only #btnMenu{ display:none }
+  #app.title-only #hud{ padding-bottom:0 }
+
+  /* Stapelreihenfolge der Overlays.
+     Alle .overlay hatten denselben z-index, dadurch entschied allein die
+     Reihenfolge im HTML, was oben liegt. Das Sprachmenü steht früh im
+     Dokument und verschwand deshalb hinter dem Wellen-Intro, sobald man
+     es mitten im Run öffnete. Statt die HTML-Reihenfolge umzusortieren —
+     was beim nächsten eingefügten Overlay wieder kippt — sind die Ebenen
+     hier ausdrücklich benannt:
+
+       10  Grundschirme: Titel, Shop, Wellen-Intro, Sieg, Tod, Bonus
+       11  Pausenmenü, das über einem Grundschirm liegt
+       12  Unterschirme, die von überall aus geöffnet werden
+       20  Toast, immer ganz oben (weiter unten definiert) */
+  #ovAltar{ z-index:11 }
+  #ovPause{ z-index:12 }
+  #ovLang,#ovCodex,#ovStats,#ovTut,#ovPrem,#ovSkin,#ovPrivacy{ z-index:13 }
+  #ovPrivacy{justify-content:flex-start;padding:calc(var(--safe-top) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px)}
+  #privacyFrame{flex:1;width:100%;max-width:520px;border:0;border-radius:8px;background:#fff;margin-bottom:12px}
+  /* Die Rueckfrage liegt ueber ALLEM, auch ueber der Anleitungsmaske:
+     Sie wird nur auf ausdrueckliche Handlung geoeffnet und muss dann
+     auch sichtbar sein, egal von wo. */
+  #ovFrage{ z-index:17 }
+  .logo{
+    font-family:'Press Start 2P',monospace;font-size:24px;letter-spacing:0;line-height:1.15;
+    background:linear-gradient(180deg,#fff3d6,var(--gold) 35%,var(--ember) 75%,var(--hot));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 14px #ff7a3345);
+  }
+  .sub{font-family:'Press Start 2P',monospace;letter-spacing:3px;font-size:8px;color:var(--muted);margin-top:8px;text-transform:uppercase}
+  .desc{color:var(--muted);font-size:13.5px;line-height:1.55;max-width:300px;margin:18px 0 4px}
+  /* Tippziele. Apple nennt 44 Punkte als Mindestmass, Google 48.
+     Gesetzt wird 48 fuer Hauptknoepfe und 44 fuer alles Uebrige —
+     nachgemessen mit tools/layout.mjs ueber neun Geraetegroessen. */
+  .btn{
+    font-family:'Press Start 2P',monospace;font-size:10px;letter-spacing:0;
+    padding:13px 26px;min-height:48px;border-radius:12px;border:none;margin-top:18px;color:#1a0d02;
+    background:linear-gradient(180deg,var(--ember2),var(--ember));
+    box-shadow:0 4px 20px #ff7a3355, inset 0 1px 0 #ffe9c9aa; cursor:pointer;
+  }
+  .btn.ghost{background:var(--panel2);color:var(--text);box-shadow:none;border:1px solid #303c55;font-size:8px;padding:11px 20px;min-height:44px}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible,.card:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  h2.ovh{font-family:'Press Start 2P',monospace;font-size:13px;letter-spacing:0;line-height:1.4}
+  .stat{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--muted);margin-top:8px;line-height:1.7}
+  .stat b{color:var(--gold)}
+  /* ---------- Draft cards ---------- */
+  #cards{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;margin-top:16px}
+  .card{
+    display:flex;align-items:center;gap:13px;text-align:left;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid #2c3750;border-radius:14px;padding:13px 14px;cursor:pointer;
+    transition:transform .08s ease;color:var(--text);font-family:inherit;
+  }
+  .card:active{transform:scale(.98)}
+  .cicon{
+    width:44px;height:44px;border-radius:50%;flex-shrink:0;position:relative;
+    background:radial-gradient(circle at 35% 30%, #ffffff44, transparent 55%);
+    background-color:var(--ci,#5b6a85);
+    box-shadow:0 0 14px var(--cg,transparent), inset 0 -4px 8px #00000055;
+    border:2px solid #ffffff22;
+  }
+  /* overflow-wrap: ein langer Einzelname ("Schmiedemeister") hat keine
+     Leerstelle zum Umbrechen und lief sonst aus der Karte. */
+  .cname{font-family:'Press Start 2P',monospace;font-size:9px;letter-spacing:0;line-height:1.5;overflow-wrap:anywhere}
+  /* display:block ersetzt das frühere <br>. Der Abstand kommt jetzt
+     aus margin-top statt aus einer leeren Textzeile — dieselbe Optik,
+     18 px weniger je Karte. */
+  .cdesc{display:block;font-size:12px;color:var(--muted);line-height:1.4;margin-top:3px}
+  /* ---------- Shop ---------- */
+  /* Titel und Goldstand teilen sich eine Zeile. Getrennt kosteten sie
+     20 + 45 px; nebeneinander bestimmt der hoehere von beiden die Hoehe. */
+  /* Zahnrad in der Ecke jedes Bildschirms, der sonst eine Sackgasse ist.
+     Immer dieselbe Stelle, damit man nicht suchen muss. Der Wert liegt
+     ueber dem Overlay-Inhalt, aber UNTER der Meldung (z-index 20). */
+  .ovgear{
+    position:absolute;top:calc(var(--safe-top) + 8px);right:8px;z-index:5;
+    min-width:44px;min-height:44px;display:flex;align-items:center;
+    justify-content:center;background:none;border:none;padding:0;
+    color:var(--muted);cursor:pointer;line-height:0;
+  }
+  .ovgear:active{transform:translateY(1px)}
+  /* Symbole mittig neben Text — ueberall dort, wo ico() ein Sprite in
+     eine Zeile mit Zahlen oder Beschriftung setzt. vertical-align allein
+     reicht nicht: Bei zwei Zeilen richtet es sich an der letzten aus. */
+  #btnShopReroll,#btnShopBonus,#btnRemovePin,#btnObSkip{
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  }
+  .cname,.ocname{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+  /* Sprites neben Text: GRUNDSAETZLICH um .09em anheben.
+     vertical-align:middle richtet die Bildmitte an Grundlinie plus halber
+     x-Hoehe aus — gemessen liegt das rund 1 px unter der optischen
+     Zeilenmitte. Der Versatz ist relativ zur Schriftgroesse, damit er in
+     jeder Zeile stimmt.
+
+     Frueher stand hier eine Liste der Textbehaelter. Sie war unvollstaendig
+     und blieb es: Gemeldet wurden Belohnung, Zinsen, Neuwurf und der
+     Verkaufspreis, und beim Nachziehen fielen noch Kugelkauf, Bossname,
+     Ueberschriften und das Kompendium auf. Umgekehrt ist die Regel
+     vollstaendig — und die Ausnahmen sind aufzaehlbar. */
+  #app img[src^="data:image/png"]{vertical-align:middle;position:relative;top:-.09em}
+  #app .cdesc img{top:-.15em}
+  /* Ausnahme: Ist das Bild ein FLEX-ELEMENT, zentriert align-items:center
+     bereits genau — die Korrektur waere dort ein neuer Fehler.
+     Jede Ausnahme traegt "#app" vor sich: Ohne das haette die Grundregel
+     (#app img[src^=...]) die hoehere Spezifitaet und die Ausnahme bliebe
+     wirkungslos. */
+  #app .price img,#app .ocup img,#app .hud-chip img,
+  #app #altarWallet img,#app #shopWallet img,#app .tw img,
+  #app .card>img,#app .ownchip>img,#app .aicon img,#app .tile img,#app .tflag img,
+  #app #btnShopReroll img,#app #btnShopBonus img,#app #btnRemovePin img,#app #btnObSkip img,
+  #app .cname img,#app .ocname img,#app .togglerow img,#app .premrow img,
+  #app .kisteFund img{top:0}
+  /* Waehrungsleiste im Hauptmenue: oben links, gegenueber dem Zahnrad. */
+  #titleWallet{
+    position:absolute;top:calc(var(--safe-top) + 8px);left:8px;z-index:5;
+    display:flex;gap:6px;
+  }
+  .tw{
+    display:flex;align-items:center;gap:5px;min-height:44px;padding:6px 10px;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    font-family:'Press Start 2P',monospace;font-size:9px;color:var(--gold);
+    cursor:pointer;
+  }
+  #twShard{color:var(--cyan)}
+  .tw:active{transform:translateY(1px)}
+  /* Flagge in der Sprachkachel: dieselbe Hoehe wie die Symbole der
+     anderen drei Kacheln, damit die Reihe nicht springt. */
+  .tflag{display:flex;align-items:center;justify-content:center;height:22px;line-height:1;font-size:20px}
+  .shophead{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    width:100%;max-width:330px;margin-bottom:2px;
+    /* Platz fuer das Zahnrad, sonst liegt der Goldstand darunter. */
+    padding-right:44px;
+    /* Umbrechen statt abschneiden. Titel und Waehrungsleiste sind beide
+       in der Pixelschrift gesetzt und koennen nicht schrumpfen: Auf 320
+       und 344 Punkten brauchten "TIENDA DE LA FRAGUA" bzw. "BOUTIQUE"
+       plus zwei sechsstellige Staende 305 statt 276 Punkte, und der
+       Splitterstand lief rechts aus dem Bild. In eine zweite Zeile
+       passt beides, und der Shop scrollt ohnehin. */
+    flex-wrap:wrap;
+  }
+  .shophead .ovh{margin:0;text-align:left;min-width:0}
+  #shopWallet{
+    font-family:'Press Start 2P',monospace;font-size:11px;color:var(--gold);
+    display:flex;align-items:center;gap:6px;margin:0;flex-shrink:0;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 10px;
+  }
+  /* Leer, wenn der Shop nicht ueber die Wellenabrechnung geoeffnet wird —
+     dann darf die Zeile auch keinen Abstand beanspruchen. */
+  #shopIncome:empty{margin:0;display:none}
+/* Weniger Vor- und Nachlauf: 24 px oben und 30 px unten stammen aus
+     der Zeit der langen Einzelseite. Mit Reitern zaehlt jeder Pixel,
+     damit der Kaufen-Reiter ohne Scrollen auskommt. */
+  #ovShop{justify-content:flex-start;overflow-y:auto;padding-top:calc(var(--safe-top) + 12px);padding-bottom:14px}
+  /* line-height fehlte: bei zwei Zeilen (lange Hinweise, breite Sprachen)
+     liefen die Zeilen ineinander und in das Feld darueber. */
+  /* Abstand von 12 auf 7 px: Die Ueberschriften stammen aus der Zeit,
+     als alle sechs Abschnitte untereinander standen. Seit den Reitern
+     sind es drei je Ansicht, und der grosse Vorlauf kostet nur Hoehe. */
+  .shoplbl{font-family:'Press Start 2P',monospace;font-size:7px;letter-spacing:1px;color:var(--muted);margin:5px 0 4px;width:100%;max-width:330px;text-align:left;line-height:1.6}
+  /* Die Pin-Zeile traegt rechts den Entfernen-Knopf. Sie ist damit so hoch
+     wie dessen Tippziel — deshalb hier weniger Aussenabstand als bei den
+     anderen Beschriftungen, sonst waechst sie doppelt. */
+  .pinlbl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 4px}
+  /* min-width:0 laesst die Beschriftung schrumpfen und umbrechen. Ohne das
+     lief die Zeile in allen Groessen auf Franzoesisch ueber ("PINS &
+     AMÉLIORATIONS" plus die Marke sind 333 px in 330 px Spalte). Umbrechen
+     ist gratis: Die Zeilenhoehe gibt ohnehin das 44-pt-Tippziel der Marke
+     vor, zwei Zeilen 7-px-Schrift bleiben darunter. */
+  .pinlbl>span{min-width:0;overflow-wrap:anywhere}
+  /* Im Endlos kommt "Verschmelzen" dazu. Zwei Knoepfe neben der
+     Beschriftung quetschten sie auf eine Buchstabenbreite (senkrecht
+     "P-I-N-S"). Deshalb: Die Zeile darf umbrechen, die Knopfgruppe rutscht
+     dann als Ganzes unter die Beschriftung, und die Beschriftung bekommt
+     mindestens ihr laengstes Wort. */
+  .pinlbl{flex-wrap:wrap;row-gap:4px}
+  .pinlbl>span:first-child{flex:1 1 auto;min-width:min-content}
+  .pinlbl>.pinbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto;min-width:0;overflow-wrap:normal}
+  .shoprow{display:flex;flex-direction:column;gap:5px;width:100%;max-width:330px}
+  /* Dichtere Karten NUR im Shop. .card und .aicon tragen auch den Altar,
+     die Wellenbelohnung und die Sprachliste — global verdichtet haette der
+     Umbau die drei stillschweigend mitveraendert.
+     Diese Werte galten frueher erst unter 880 px Bildschirmhoehe.
+     Ausgerechnet das groesste Format lief damit im lockersten Abstand und
+     war trotzdem randvoll: 822 von 915 px. Am Beschreibungstext wird nicht
+     gespart — bei zweizeiligen Karten ist er der Hoehentreiber, nicht das
+     Symbol. */
+  #ovShop .card{padding:9px 11px;gap:10px}
+  #ovShop .aicon{width:40px;height:40px}
+  /* Verbrauchsgegenstaende heben sich von Artefakten ab: sie sind
+     einmalig, deshalb ein gestrichelter statt eines vollen Rahmens. */
+  .card.use{border-style:dashed;border-color:#4a5a7a}
+  .ownchip.use{border-color:#4a5a7a;border-style:dashed}
+  .ownchip.use.aus{opacity:.45}
+  /* inline-flex statt Textfluss: Das Muenz-Sprite hing an der Grundlinie
+     der LETZTEN Zeile und stand dadurch unter dem Text, sobald der Preis
+     umbrach. Mit align-items:center sitzt es immer auf halber Hoehe.
+     Dasselbe gilt fuer alle anderen Stellen weiter unten. */
+  .price{margin-left:auto;font-family:'Press Start 2P',monospace;color:var(--gold);background:#0f1420;border:1px solid #2c3750;border-radius:8px;padding:6px 8px;font-size:8px;flex-shrink:0;
+    display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+  .card.cant{opacity:.45}
+  .card.sold{opacity:.3;pointer-events:none}
+  .card.r1{border-color:#2e7f9a}
+  .card.r2{border-color:#8a6a1f;box-shadow:0 0 12px #ffd25726}
+  .aicon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;background:linear-gradient(160deg,#2a3245,#161c29);border:1px solid #3a4661;box-shadow:inset 0 1px 0 #ffffff14}
+  .card.r1 .aicon{background:linear-gradient(160deg,#0e3a4a,#122030);border-color:#2e7f9a;box-shadow:0 0 10px #54e0ff33,inset 0 1px 0 #ffffff14}
+  .card.r2 .aicon{background:linear-gradient(160deg,#4a3a10,#241c08);border-color:#b8860b;box-shadow:0 0 14px #ffd25755,inset 0 1px 0 #ffffff22}
+  .rtag{font-family:'Press Start 2P',monospace;font-size:5px;padding:2px 4px;border-radius:4px;vertical-align:2px;letter-spacing:.5px}
+  .rt0{background:#232c3c;color:#8b95a8}
+  .rt1{background:#0e3a4a;color:#54e0ff}
+  .rt2{background:#4a3a10;color:#ffd257}
+  .rt3{background:#3a1060;color:#e0a6ff}
+  .rtag.ed1{background:#12303a;color:#bff4ff}
+  .rtag.ed2{background:#4a3a10;color:#ffe14d}
+  .card.r3{border-color:#c94dff;box-shadow:0 0 14px #c94dff2e}
+  .rt4{background:#4a1a08;color:#ff9a4d}
+  .card.r4{border-color:#ff7a2e;box-shadow:0 0 14px #ff7a2e33}
+  .card.r4 .aicon{background:linear-gradient(160deg,#4a1a08,#200a04);border-color:#ff7a2e;box-shadow:0 0 14px #ff7a2e66,inset 0 1px 0 #ffffff22}
+  .relic.r4,.ownchip.r4{border-color:#ff7a2e}
+  .pcrelic.r4{border-color:#ff7a2e}
+  .card.r3 .aicon{background:linear-gradient(160deg,#3a1060,#1c0833);border-color:#c94dff;box-shadow:0 0 14px #c94dff66,inset 0 1px 0 #ffffff22}
+  .relic.r3{border-color:#c94dff;animation:relicPulse3 2.2s infinite}
+  @keyframes relicPulse3{0%,100%{box-shadow:0 0 7px #c94dff44,inset 0 1px 0 #ffffff1c}50%{box-shadow:0 0 16px #c94dff88,inset 0 1px 0 #ffffff1c}}
+  .ownchip.r3{border-color:#c94dff}
+  .ownchip.arm{border-color:var(--danger);color:var(--danger);background:#2a1216}
+  .setlbl{display:block;font-family:'Press Start 2P',monospace;font-size:7px;color:var(--muted);margin-bottom:6px;letter-spacing:1px}
+  .slider{width:100%;accent-color:var(--ember);height:22px}
+  /* ---------- Gefuehrte Anleitung ----------
+     Z-Index-Haushalt (bestehend): Overlay 10, btnCancelPlace 6, .ovgear 5,
+     #toast 20. Die Maske liegt darueber, das freigegebene Element darueber,
+     die Anweisung darueber — die Meldung bleibt ganz oben. */
+  /* Die Maske DUNKELT nur und faengt keinen einzigen Tipp — gesperrt wird
+     in game.js ueber Zuhoerer in der Erfassungsphase. Zwei Gruende:
+     Jedes Overlay bildet einen eigenen Stapelkontext, ein hervorgehobenes
+     Element darin liesse sich per z-index nie ueber die Maske heben; und
+     eine Maske ohne pointer-events kann das Spiel nicht lahmlegen, selbst
+     wenn sie einmal stehen bliebe. */
+  /* Der Behaelter selbst ist unsichtbar; abgedunkelt wird ueber vier
+     Streifen, die ein Loch um das freigegebene Element lassen. Ein
+     einzelner Vorhang haette es mitverdunkelt — genau das war der Fall
+     bei Schritt 6 und 8, wo die zu kaufende Karte so dunkel dastand wie
+     alles andere. */
+  #obMask{position:absolute;inset:0;z-index:14;pointer-events:none}
+  .obTeil{position:absolute;background:#080b12b3}
+  /* Bei Leinwand-Schritten wird nur das HUD abgedunkelt — das Spielfeld
+     bleibt klar, dort soll man ja zielen. */
+  #obMask.nurhud .obTeil{background:#080b12cc}
+  /* Das freigegebene Element leuchtet. Kein z-index noetig, weil die Maske
+     ohnehin nichts abfaengt. */
+  .ob-frei{
+    box-shadow:0 0 0 2px var(--ember),0 0 18px var(--ember)aa;border-radius:12px;
+    animation:obPuls 1.4s ease-in-out infinite}
+  @keyframes obPuls{0%,100%{box-shadow:0 0 0 2px var(--ember),0 0 14px #ff7a3388}
+                    50%{box-shadow:0 0 0 3px var(--ember2),0 0 26px #ffb347cc}}
+  #obText{
+    position:absolute;left:50%;transform:translateX(-50%);z-index:16;
+    width:min(320px,88%);text-align:center;
+    background:#101623f2;border:1px solid #3a4661;border-radius:14px;
+    padding:12px 14px 8px;box-shadow:0 12px 40px #000a;
+    top:calc(var(--safe-top) + 14px);
+  }
+  /* "unten" heisst: Das Ziel liegt oben, die Leiste gehoert nach unten.
+     Sie darf nie verdecken, worauf sie zeigt. */
+  #obText.unten{top:auto;bottom:96px}
+  #obNum{font-family:'Press Start 2P',monospace;font-size:7px;color:#5a6478;letter-spacing:1px}
+  #obSatz{font-size:13px;line-height:1.55;color:var(--text);margin:7px 2px 0}
+  #btnObSkip{background:none;border:none;color:#5a6478;
+    font-family:'Press Start 2P',monospace;font-size:7px;letter-spacing:1px;
+    padding:10px 14px;margin-top:4px;min-height:44px;cursor:pointer}
+  #btnObSkip:active{color:#8b95a8}
+  .statrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+  /* white-space:nowrap stand hier frueher. Die Reihe bricht zwar um,
+     ein EINZELNER langer Chip konnte es aber nicht — bei den neuen
+     Synergie-Kurzwerten ("+8% SLAM JE RISIKO-ART., WÄCHST") lief er aus
+     der Karte heraus, auf Franzoesisch sogar auf einem 430er iPhone. */
+  .stat-chip{font-family:'Press Start 2P',monospace;font-size:6px;padding:3px 5px;border-radius:4px;background:#0f1420;border:1px solid #2c3750;color:#54e0ff;letter-spacing:.5px;line-height:1.5;max-width:100%}
+  .stat-chip.edc{color:#ffe14d;border-color:#4a3a10;background:#1c1608}
+  #ovCodex,#ovStats{justify-content:flex-start;overflow-y:auto;padding:calc(var(--safe-top) + 20px) 16px 44px;text-align:left}
+  .sx{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #1b2333;width:100%;max-width:340px}
+  .sx span{font-size:12px;color:var(--muted)}
+  .sx b{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--gold)}
+  .cx{display:flex;gap:9px;align-items:flex-start;margin:8px 0;width:100%;max-width:340px}
+  .cx .ci{width:24px;text-align:center;flex-shrink:0;font-size:15px;line-height:1.3}
+  .cx b{font-family:'Press Start 2P',monospace;font-size:8px;letter-spacing:.5px}
+  .cx p{font-size:11.5px;color:var(--muted);line-height:1.45;margin:3px 0 0}
+  .cx p.cv{color:#54e0ff;font-family:'Press Start 2P',monospace;font-size:6.5px}
+  .ownrow{display:flex;flex-wrap:wrap;gap:6px;width:100%;max-width:330px}
+  /* min-height: gemessen lagen diese Chips bei 26 bis 28 Punkten. Beide
+     Stores nennen 44 als Richtwert; 36 ist so viel, wie sich einbauen
+     laesst, ohne dass Pausenmenue und Shop auf kleinen Geraeten wieder
+     ueberlaufen — das ist mit tools/layout.mjs nachgemessen. */
+  .ownchip{font-family:'Press Start 2P',monospace;font-size:8px;display:flex;gap:5px;align-items:center;background:var(--panel2);border:1px solid #2c3750;border-radius:8px;padding:6px 9px;min-height:44px;color:var(--text);cursor:pointer}
+  .ownchip b{color:var(--gold);flex-shrink:0}
+  /* Zweizeiliger Chip: Name oben, Kurzwert darunter. */
+  .ocbody{display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+    min-width:0;flex:1;text-align:left}
+  .ocname{font-size:8px;line-height:1.3;overflow-wrap:anywhere}
+  .ocstat{font-size:6px;color:#54e0ff;line-height:1.4;letter-spacing:.3px;
+    overflow-wrap:anywhere}
+  .ownchip.r1{border-color:#2e7f9a}.ownchip.r2{border-color:#8a6a1f}
+  .shopbtns{display:flex;gap:8px;margin-top:16px;width:100%;max-width:330px}
+  /* NUR im Shop festkleben. .shopbtns steht auch im Pause- und im
+     Todesbildschirm; eine ungezielte Regel veraendert die mit.
+     Auf 360x640 lag "Weiter" gemessen 76 px unter der Falz — man musste
+     scrollen, um die Welle zu starten. Bei kurzem Inhalt (Reiter "Deine
+     Sachen") bleibt die Reihe im Fluss, sie klebt erst, wenn es
+     tatsaechlich ueberlaeuft. */
+  #ovShop .shopbtns{
+    position:sticky;bottom:0;z-index:2;margin-top:12px;
+    padding:8px 0 2px;
+    /* Deckend, sonst scrollen Karten sichtbar darunter durch. Oben ein
+       weicher Verlauf, damit die Kante nicht als Strich wirkt. */
+    background:linear-gradient(180deg,#0b0f1600,#0b0f16e6 35%,#0b0f16f5);
+  }
+  .shopbtns .btn{flex:1;margin-top:0;padding:12px 4px;font-size:8px}
+  .shopbtns .btn:disabled{opacity:.4}
+  /* ---------- Kacheln ----------
+     Gleich breite Quadrate mit Symbol oben und Kleinschrift darunter.
+     Ersetzen im Titel- und Pausenmenü die früheren Listen aus
+     vollbreiten Knöpfen. Die Beschriftung darf zwei Zeilen brauchen —
+     spanische und französische Begriffe passen einzeilig nicht. */
+  .tilerow{display:flex;gap:8px;width:100%;max-width:330px}
+  .tile{
+    flex:1 1 0; min-width:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;
+    padding:10px 3px 8px;border-radius:12px;
+    border:1px solid #2c3750;background:linear-gradient(180deg,var(--panel2),var(--panel));
+    color:var(--text);cursor:pointer;
+  }
+  .tile:active{transform:translateY(1px)}
+  .tile .tlabel{
+    font-family:'Press Start 2P',monospace;font-size:6px;letter-spacing:0;
+    line-height:1.35;text-align:center;color:var(--muted);
+    white-space:normal;word-break:break-word;hyphens:auto;
+  }
+  /* Zusatzwert unter der Beschriftung: Seelenglut am Altar,
+     Sprachkürzel bei der Sprachkachel. */
+  .tile .tval{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--gold);line-height:1}
+  /* Der Shop hebt sich ab und atmet. Er ist die einzige Kachel, die
+     etwas verkauft, und ging zwischen drei gleich aussehenden Nachbarn
+     unter. Ein schwacher Schein allein reichte nicht — jetzt zusaetzlich
+     eigener Hintergrund, waermerer Rahmen und ein leichtes Groesserwerden.
+     Immer noch langsam: Ein blinkender Kaufknopf im Hauptmenue waere
+     aufdringlich, ein ruhiges Atmen zieht den Blick trotzdem. */
+  .tile.accent{
+    border-color:#c9a03a;
+    background:linear-gradient(180deg,#2a2114,#1c160e);
+    animation:shopPuls 2.4s ease-in-out infinite;
+  }
+  .tile.accent .tlabel{color:var(--gold)}
+  @keyframes shopPuls{
+    0%,100%{box-shadow:0 0 0 0 rgba(255,179,71,0);   border-color:#8a6a1f; transform:scale(1)}
+    50%    {box-shadow:0 0 20px 4px rgba(255,179,71,.4);border-color:#ffcf5c; transform:scale(1.045)}
+  }
+
+  /* Premium-Kacheln erben die Form, behalten aber ihren Rahmen. */
+  .premrow{display:flex;gap:8px;width:100%;max-width:330px}
+  .prem{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:22px;padding:9px 4px;border-radius:12px;border:1px dashed #4a3a7a;background:#191430;color:#cbd2e6;cursor:pointer}
+  .prem span{font-family:'Press Start 2P',monospace;font-size:6px;letter-spacing:0}
+
+  /* ---------- Einstellungszeile ----------
+     Symbol und Text links, Wert oder Bedienelement rechts. */
+  .setrow{
+    display:flex;align-items:center;gap:8px;width:100%;max-width:330px;
+    padding:9px 10px;min-height:48px;margin-top:6px;border-radius:10px;
+    background:var(--panel);border:1px solid var(--line);
+    font-family:'Press Start 2P',monospace;font-size:7.5px;letter-spacing:.5px;
+    color:var(--text);cursor:pointer;text-align:left;
+  }
+  .setrow .srlabel{flex:1;min-width:0;color:var(--muted)}
+  .setrow .srval{color:var(--gold);white-space:nowrap}
+  .setrow.slid{flex-direction:column;align-items:stretch;gap:5px;cursor:default}
+  .setrow.slid .srhead{display:flex;align-items:center;gap:8px}
+  .setrow.slid .slider{margin:0}
+
+  /* ---------- Schalter als Chips ----------
+     Drei nebeneinander statt drei vollbreiter Knöpfe. Der Zustand steckt
+     in der Einfärbung, nicht mehr im Text. */
+  .togglerow{display:flex;gap:6px;width:100%;max-width:330px;margin-top:8px}
+  /* Die groesseren Tippziele kosten Hoehe. Diese elf Punkte holt das
+     Pausenmenue an den Abstaenden zurueck, damit es weiterhin ohne
+     Scrollen passt (mit tools/layout.mjs nachgemessen). */
+  #ovPause .setrow{margin-top:5px}
+  #ovPause .togglerow{margin-top:5px}
+  #ovPause .shopbtns{margin-top:7px}
+  /* Schmiede-Reiter. Nutzt dasselbe Muster wie die Schalter im
+     Pausenmenue, steht aber oben und braucht etwas mehr Luft. */
+  /* Sechs Reiter: auf breiten Geraeten eine Zeile, auf schmalen zwei.
+     flex-shrink MUSS 0 sein. Mit dem Vorgabewert 1 schrumpften alle
+     sechs lieber auf 46 Punkte, statt umzubrechen — gemessen auf
+     360x640 in Spanisch, wo "FRAGMENTOS" dann abgeschnitten war. */
+  .shoptabs{max-width:330px;margin:6px auto 2px;flex-wrap:wrap}
+  /* .togglerow.shoptabs, nicht nur .shoptabs: `.togglerow .ownchip`
+     weiter unten setzt flex:1 1 0 mit derselben Spezifitaet und steht
+     spaeter — es gewann und die Reiter schrumpften weiter. */
+  .togglerow.shoptabs .ownchip{flex:1 0 30%;min-width:0}
+  .shoptabs .ownchip{min-height:44px;font-size:7.5px}
+  /* Punkt am Reiter: zeigt, dass sich drueben etwas veredeln laesst.
+     Ohne ihn geriete der einzige Geldabfluss bei vollen Plaetzen in
+     Vergessenheit. */
+  /* Besitzkarten auf volle Breite. Vorher passten sie sich dem Inhalt
+     an, wodurch "Schwarm" schmal und "Paktstein" breit war — bei neun
+     Karten untereinander ein unruhiger Flatterrand, der das Ueberfliegen
+     erschwert. Die Karten stehen ohnehin je allein in ihrer Zeile. */
+  #shopOwned .ownchip{width:100%}
+  #shopOwned .ownchip>b{margin-left:auto}
+
+  /* Kein vollbreiter Knopf mehr, sondern eine Marke rechts in der
+     Pin-Beschriftung: das spart die 50 px Knopfhoehe samt Abstand darunter.
+     Die 44 pt Tippziel bleiben Pflicht und geben die Zeilenhoehe vor.
+     Bewusst leise gezeichnet — gefuellt und gerahmt sah die Marke aus wie
+     ein siebtes Angebot und zog den Blick von den Karten ab.
+     Aufhaenger ist .btn.ghost.pinrm, nicht .pinrm: zwei Klassen schlagen
+     eine, mit der einfachen Regel blieb die Fuellung stehen. */
+  .btn.ghost.pinrm{flex-shrink:0;margin:0;min-height:44px;padding:6px 9px;font-size:7px;
+    white-space:nowrap;background:none;border:1px dashed #35415c;color:var(--muted)}
+  .btn.ghost.pinrm:disabled{opacity:.4}
+  .tabdot{display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:var(--ember);margin-left:5px;vertical-align:middle;
+    box-shadow:0 0 5px var(--ember)}
+  /* Veredeln-Knopf auf der Besitzkarte. */
+  /* Dieselbe Schrift wie .price: Der zweite Preis auf einer Karte stand
+     sonst in der Fliesstextschrift neben einem Preis in der Pixelschrift. */
+  .legiermodus{width:100%;margin:0 0 4px}
+  .ownchip.aus{opacity:.4}
+  .ocup{flex-shrink:0;display:flex;align-items:center;gap:3px;
+    font-family:'Press Start 2P',monospace;
+    font-size:7px;color:var(--ember2);background:#20180f;
+    border:1px solid #6b4a1e;border-radius:6px;padding:6px 7px;
+    min-height:32px;box-sizing:border-box}
+  .ocup.zu{opacity:.4}
+  /* Info-Zeichen auf der Kistenkarte. Es blendet die Ziehungswahrschein-
+     lichkeiten ein — Pflichtangabe in beiden Stores, aber sie muss nur
+     erreichbar sein, nicht dauerhaft dastehen. */
+  .obinfo{
+    flex-shrink:0;width:44px;min-height:44px;display:flex;
+    align-items:center;justify-content:center;
+    font-family:'Press Start 2P',monospace;font-size:9px;
+    background:none;border:none;color:var(--muted);cursor:pointer;
+  }
+  .obinfo:active{color:var(--text)}
+
+  .togglerow .ownchip{
+    flex:1 1 0;min-width:0;justify-content:center;padding:8px 4px;
+    font-size:6.5px;text-align:center;line-height:1.3;
+    opacity:.45;border-style:dashed;
+  }
+  .togglerow .ownchip.on{
+    opacity:1;border-style:solid;border-color:var(--ember);
+    color:var(--ember2);background:#20180f;
+  }
+
+  /* Garderobe: zwölf Hüllen brauchen umgebrochen fünf Zeilen und rund
+     156px — damit passte das Pausenmenü nicht mehr auf ein Telefon.
+     Als eine waagerecht wischbare Reihe sind es 32px, und es ist
+     dasselbe Muster wie bei der Reliktleiste im Spiel. */
+  /* Garderobe als Symbolraster: zwoelf Huellen in zwei Zeilen statt
+     fuenf, jede Kachel 48x48 Punkte — die Store-Vorgabe fuer Tippziele.
+     Die Textchips davor waren 28 Punkte hoch und brauchten die
+     dreifache Hoehe. */
+  #wardrobe{display:flex;flex-direction:column;align-items:center;gap:2px;
+    width:100%;max-width:330px}
+  /* Eine Seltenheitsgruppe. Mit fuenfzig Huellen sucht man ohne
+     Zwischenueberschriften; die Reihe selbst bricht weiter um. */
+  .skinrow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;
+    width:100%;margin-bottom:6px}
+  .skinlbl{display:flex;align-items:center;gap:6px;margin:6px 0 2px}
+  /* Der Preis der Stufe rechts an der Ueberschrift. inline-flex, damit
+     das Splitter-Sprite auf halber Zeilenhoehe sitzt und nicht darunter. */
+  .skinpreis{margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:var(--cyan)}
+  /* 44 statt 48 Punkte: Mit achtzehn Huellen wurde die Garderobe zu hoch.
+     Weiter herunter geht NICHT — 44 pt ist das Tippziel, und die Pruefung
+     misst die Kachel selbst, nicht ihre Abstaende. Die vierte Reihe auf
+     320x568 ist damit hinzunehmen; der Einstellungsbildschirm scrollt
+     ohnehin. */
+  .skinchip{position:relative;flex:0 0 auto;width:44px;height:44px;display:flex;align-items:center;justify-content:center;
+    background:var(--panel2);border:1px solid #2c3750;border-radius:10px;
+    padding:0;cursor:pointer;line-height:0}
+  .skinchip.r1{border-color:#2e7f9a}
+  .skinchip.r2{border-color:#8a6a1f}
+  /* Gesperrt heisst gedaempft, nicht unsichtbar: Man soll erkennen,
+     WAS da verschlossen ist — das ist das Verkaufsargument. */
+  .skinchip.zu img{opacity:.45}
+  .skinchip .chiplock{position:absolute;right:1px;bottom:1px;line-height:0;
+    background:#0b0f16d9;border-radius:5px;padding:2px}
+  #app .skinchip .chiplock img{opacity:1;top:0}
+  .skinchip.an{border-color:var(--ember);box-shadow:0 0 0 2px #ff7a3355,inset 0 0 12px #ff7a3322}
+  #wardrobeNow{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--ember2)}
+
+  /* Huellen-Vorschau. Die Leinwand traegt denselben Rahmen wie das
+     Spielfeld, damit erkennbar bleibt, dass hier gezeigt wird, was
+     spaeter im Brett passiert. Feste Punktgroesse, KEINE Prozentbreite:
+     Die Zeichnung rechnet in Leinwandpunkten, ein gedehntes Bild wuerde
+     Schweif und Partikel verzerrt zeigen — und damit etwas anderes
+     versprechen, als das Spiel liefert. */
+  /* position:static hebt die Regel `canvas{position:absolute;inset:0}`
+     auf, die fuer das Spielfeld gilt und sonst auch hier greift — die
+     Vorschau klebte damit in der linken oberen Ecke des Overlays. */
+  #skinCanvas{position:static;width:200px;height:260px;max-width:100%;
+    border:1px solid #2c3750;border-radius:10px;
+    background:linear-gradient(180deg,#0b0f18,#140d0c);
+    image-rendering:pixelated}
+  #skinRar{font-family:'Press Start 2P',monospace;font-size:6px;letter-spacing:.5px}
+
+  /* Das Overlay ist ein Spalten-Flexbox. Passt der Inhalt nicht, würde
+     Flexbox die Kinder zusammenstauchen — die Garderobe schrumpfte so auf
+     2px zusammen. Jedes Kind behält deshalb seine Höhe. */
+  #ovPause>*{flex-shrink:0}
+
+  /* Kleine Telefone: der große Schriftzug im Pausenmenü ist Zierde und
+     weicht als Erstes, dazu engere Ränder. Ohne das läuft das Menü auf
+     640px hohen Geräten über. */
+  /* Mittlere Hoehen (iPhone 14 und aehnlich): Dort fehlten gemessen nur
+     wenige Pixel. Es reicht, Polster und Abstaende zu kuerzen — die
+     Symbole bleiben gross, das ist erst auf kurzen Bildschirmen noetig. */
+  /* Die frühere Stufe bei 880 px Höhe ist entfallen: Ihre Werte sind jetzt
+     die Grundeinstellung. Sie stehen zu lassen hätte den Shop auf kurzen
+     Geräten teils WEITER gemacht — die Beschriftungsabstände dort (6/4)
+     waren größer als die neuen (5/4). */
+  @media (max-height:720px){
+    /* Kurze Bildschirme: Der Kaufen-Reiter passt auf einem Pixel-7-Format
+       ohne Scrollen, auf 360x640 fehlten gemessen noch 250 px. Gespart
+       wird an Polstern und Symbolgroesse, nicht an Text — die
+       Beschreibung ist der Grund, warum man versteht, was man kauft. */
+    #ovShop .card{padding:6px 8px;gap:8px}
+    #ovShop .aicon{width:36px;height:36px}
+    #ovShop .aicon img,#ovShop .aicon i{width:22px!important;height:22px!important}
+    #ovShop .shoplbl{margin:3px 0 3px}
+    #ovShop .pinlbl{margin:2px 0 2px}
+    #ovShop .shoprow{gap:4px}
+    #ovShop .shophead{margin-bottom:0}
+    #ovShop #shopWallet{padding:4px 8px;font-size:10px}
+    #ovShop .shoptabs{margin:2px auto 2px}
+    #ovShop .shopbtns{margin-top:8px;padding:4px 0 0}
+    #ovPause{padding-top:calc(var(--safe-top) + 12px);padding-bottom:18px}
+    .setrow{padding:7px 10px;margin-top:5px}
+    .btn{padding:11px 20px}
+  }
+  /* iPhone SE der ersten Generation und aehnlich kleine Geraete.
+     Gemessen: dort lief das Pausenmenue um 71px ueber und die
+     Sprachliste um 3px. Die Zierde weicht, die Bedienung bleibt. */
+  @media (max-height:600px){
+    #ovPause{padding-top:calc(var(--safe-top) + 8px);padding-bottom:12px}
+    #ovPause .tilerow{gap:5px}
+    #ovPause .tile{padding:7px 3px;font-size:6px}
+    #ovPause .tile i,#ovPause .tile img{width:18px!important;height:18px!important}
+    .setrow{padding:5px 8px;margin-top:4px}
+    .btn{padding:10px 18px}
+    .ownchip{padding:4px 7px}
+    .btn.ghost{padding:8px 14px}
+    .slider{height:18px}
+    .shopbtns{margin-top:10px}
+    .shopbtns .btn{padding:9px 4px}
+    #ovLang{padding-top:calc(var(--safe-top) + 10px);padding-bottom:10px}
+    #ovLang .btn{margin-top:8px}
+    #obText{padding:10px 12px 6px}
+    #obSatz{font-size:12px}
+  }
+  .caps{font-size:62px;animation:capsShake .14s infinite}
+  /* Kistenanimation. Der Blitz in der Farbe der Seltenheit kommt VOR
+     dem Ergebnis — die Spannung entsteht in der Ahnung, nicht in der
+     Anzeige. Bei reduzierter Bewegung entfaellt beides, das Ergebnis
+     steht dann einfach da. */
+  /* Behaelter um die Kapsel. Der Schein braucht einen Bezugsrahmen, der
+     NUR die Kapsel umfasst — vorher lag er ueber dem ganzen Kasten und
+     sein Mittelpunkt fiel unter die Kapsel, weil darunter noch Text
+     steht. */
+  .kistenhof{position:relative;display:inline-flex;align-items:center;justify-content:center}
+  .kisteBlitz{
+    position:absolute;left:50%;top:50%;width:220%;height:220%;
+    transform:translate(-50%,-50%);pointer-events:none;
+    background:radial-gradient(circle at 50% 50%,var(--rc),transparent 62%);
+    opacity:0;animation:kisteBlitz .5s ease-out;
+  }
+  @keyframes kisteBlitz{0%{opacity:0}35%{opacity:.85}100%{opacity:0}}
+  .kisteFund{
+    margin-top:8px;display:inline-flex;align-items:center;justify-content:center;
+    width:74px;height:74px;border-radius:20px;
+    background:radial-gradient(circle,color-mix(in srgb,var(--rc) 35%,transparent),transparent 70%);
+    animation:kisteFund .5s cubic-bezier(.2,.9,.3,1.5);
+  }
+  @keyframes kisteFund{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+  /* Waehrungsstaende im Shop-Kopf. */
+  #altarWallet{display:flex;gap:6px;flex-shrink:0}
+  #altarWallet span{
+    font-family:'Press Start 2P',monospace;font-size:9px;
+    display:flex;align-items:center;gap:4px;
+    background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:5px 8px;
+  }
+  #altarWallet .wsoul{color:var(--gold)}
+  #altarWallet .wshard{color:var(--cyan)}
+  #altarTabs .ownchip{font-size:6.5px}
+  /* Rabattmarke am Angebot. Auffaellig, aber nicht groesser als noetig —
+     sie sitzt auf der Karte, nicht daneben. */
+  .angebotBadge{
+    position:absolute;top:-7px;right:8px;z-index:2;
+    font-family:'Press Start 2P',monospace;font-size:7px;letter-spacing:.5px;
+    background:var(--hot);color:#fff;border-radius:6px;padding:4px 6px;
+    box-shadow:0 2px 8px #ff4d2e66;
+  }
+  .card.angebot{position:relative;overflow:visible}
+  #premContent{position:relative}
+  #altarFuss{font-size:7px;line-height:1.8;max-width:330px;text-align:center}
+  /* Kisten-Reiter: Sammelstand, Pity-Balken, Quoten. Der Reiter bestand
+     vorher aus einer Karte und 380 Punkten Leere. */
+  .kistenstand{display:flex;justify-content:space-between;width:100%;max-width:330px;margin-top:10px}
+  .kistenstand b{color:var(--gold)}
+  .kistenpity{width:100%;max-width:330px;font-family:'Press Start 2P',monospace;
+    font-size:6.5px;color:var(--muted);line-height:1.8}
+  .pitybar{height:8px;border-radius:4px;background:#1a2130;border:1px solid var(--line);
+    overflow:hidden;margin-top:4px}
+  .pitybar>div{height:100%;background:linear-gradient(90deg,#8a6a1f,var(--gold))}
+  .kistenquoten{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;
+    width:100%;max-width:330px;margin-top:12px;
+    font-family:'Press Start 2P',monospace;font-size:6.5px;color:var(--muted)}
+  .kistenquoten .rtag{margin-right:3px}
+  @media (prefers-reduced-motion: reduce){
+    .caps,.kisteBlitz,.kisteFund,.tile.accent{animation:none!important}
+  }
+  @keyframes capsShake{0%{transform:rotate(-7deg) translateX(-2px)}50%{transform:rotate(7deg) translateX(2px)}100%{transform:rotate(-7deg) translateX(-2px)}}
+  #relicBar{display:flex;gap:6px;padding:0 12px 6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #relicBar::-webkit-scrollbar{display:none}
+  #relicBar>*{flex:0 0 auto}
+  .relic{position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:16px;background:linear-gradient(160deg,#222a3c,#141a26);border:1px solid var(--line);border-radius:9px;padding:0;color:var(--text);box-shadow:inset 0 1px 0 #ffffff12}
+  .relic.r1{border-color:#2e7f9a;box-shadow:0 0 8px #54e0ff2e,inset 0 1px 0 #ffffff12}
+  /* Edition und Seltenheit sind ZWEI Achsen und duerfen sich nicht
+     dasselbe Mittel teilen: der Rahmen zeigt die Seltenheit, die
+     Edition eine Marke in der oberen linken Ecke. Vorher trugen beide
+     die Rahmenfarbe — ein negatives Artefakt sah aus wie ein mythisches.
+     Negativ bekommt zusaetzlich einen gestrichelten Rahmen, weil es das
+     einzige ist, das keinen Platz belegt. */
+  .relic.ed1::before,.relic.ed2::before,.relic.ed3::before,
+  .ownchip.ed1::before,.ownchip.ed2::before,.ownchip.ed3::before{
+    content:'';position:absolute;left:3px;top:3px;width:6px;height:6px;
+    border-radius:2px;box-shadow:0 0 4px currentColor;
+  }
+  .relic.ed1::before,.ownchip.ed1::before{background:#8ad3ff;color:#8ad3ff}
+  .relic.ed2::before,.ownchip.ed2::before{background:#ffd257;color:#ffd257}
+  .relic.ed3::before,.ownchip.ed3::before{background:#e5b3ff;color:#c94dff}
+  .relic.ed3,.ownchip.ed3{border-style:dashed}
+  .ownchip.ed1,.ownchip.ed2,.ownchip.ed3{position:relative;padding-left:14px}
+  .rcount{position:absolute;right:1px;bottom:1px;font-family:'Press Start 2P',monospace;
+    font-size:6px;background:#0f1420;border:1px solid #2c3750;border-radius:5px;
+    padding:1px 3px;color:var(--ember2);line-height:1.2}
+  /* Gliederung des Kompendiums nach Archetyp. */
+  /* Verbrauchsgegenstaende auf der Hand, waehrend des Spiels. Sie liegen
+     unter der Artefaktleiste, damit man sie mitten in einer Welle
+     einloesen kann — der Zeitpunkt ist bei ihnen die eigentliche
+     Entscheidung. Gestrichelt wie im Shop, damit sie sich von den
+     dauerhaften Artefakten abheben. */
+  #itemBar{display:flex;gap:6px;padding:0 12px 6px}
+  #itemBar[hidden]{display:none}
+  /* Leerer Handplatz: dieselbe Groesse und derselbe Strichelrand wie ein
+     belegter, nur ohne Inhalt. So bleibt die Leiste gleich hoch, ob man
+     Gegenstaende hat oder nicht — und man sieht, dass es die Plaetze
+     gibt, bevor man den ersten kauft. */
+  .itemchip.leer{flex:1;background:none;border-style:dashed;border-color:#2c3750;
+    opacity:.5;cursor:default}
+  .itemchip{position:relative;display:flex;align-items:center;gap:6px;
+    min-height:44px;padding:5px 10px;border-radius:10px;
+    background:linear-gradient(160deg,#232c3f,#151b28);
+    border:1px dashed #4a5a7a;color:var(--text);cursor:pointer;
+    font-family:'Press Start 2P',monospace;font-size:7px;letter-spacing:.4px}
+  .itemchip.aus{opacity:.45}
+  .tagsep{margin-top:14px;color:var(--ember2)}
+  .tagchip{font-family:'Press Start 2P',monospace;font-size:6px;padding:2px 4px;
+    border-radius:4px;background:#0f1420;border:1px solid #2c3750;color:#8b95a8;
+    margin-left:4px;white-space:nowrap}
+  .relic.r2{border-color:#c9971c;animation:relicPulse 2.2s infinite}
+  @keyframes relicPulse{0%,100%{box-shadow:0 0 7px #ffd25733,inset 0 1px 0 #ffffff1c}50%{box-shadow:0 0 15px #ffd25777,inset 0 1px 0 #ffffff1c}}
+  .relic.empty{border-style:dashed;color:#3a4356;background:transparent;font-size:13px;box-shadow:none;animation:none}
+  /* ---------- Toast ---------- */
+  /* Unten statt oben. Am alten Platz (top:14px) lag die Meldung im Shop
+     mitten auf einer Angebotskarte und deckte deren Preis und
+     Beschreibung zu — gemeldet als "verdeckt Wichtiges beim Kaufen".
+     84 px ueber der Unterkante ist der einzige Streifen, der in BEIDEN
+     Zustaenden entbehrlich ist: im Spiel knapp ueber dem Boss-Boden, im
+     Shop knapp ueber der festgeklebten Knopfreihe.
+     pointer-events bleibt aus — weggetippt wird ueber den Zuhoerer in
+     game.js, die Meldung selbst schluckt nie einen Tipp. */
+  #toast{
+    position:absolute;left:50%;bottom:84px;transform:translateX(-50%);z-index:20;
+    background:#101623ee;border:1px solid #33405e;border-radius:10px;padding:9px 14px;
+    font-family:'Press Start 2P',monospace;font-size:8px;letter-spacing:0;color:var(--gold);
+    opacity:0;transition:opacity .25s;pointer-events:none;
+    white-space:normal;text-align:center;line-height:1.45;max-width:88%;width:max-content;
+  }
+  #toast.show{opacity:1}
+  /* fake ad */
+  #adBox{width:min(300px,80%);aspect-ratio:16/10;border-radius:14px;background:linear-gradient(135deg,#1c2436,#10151f);border:1px solid #33405e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin-top:14px}
+  #adBox .adlabel{font-size:11px;letter-spacing:3px;color:var(--muted)}
+  #adCount{font-family:'Press Start 2P',monospace;font-size:24px;color:var(--cyan)}
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+
+/* ================================================================
+   PC-Fassung (html.pc, gesetzt von js/pc.js)
+   ----------------------------------------------------------------
+   Erst im Querformat: Spielfeld als Spalte in der Mitte, links und
+   rechts Seitenleisten, Menues als mittiges Fenster ueber dem
+   abgedunkelten Bild. Hochkant gezogen bleibt die Handy-Spalte.
+   Die Groesse regelt der Zoomfaktor in desktop/main.js: Die Seite
+   sieht immer etwa 760 CSS-Punkte Hoehe, egal wie gross der Monitor.
+   ================================================================ */
+html.pc button{cursor:pointer}
+html.pc button:disabled{cursor:default}
+html.pc .btn:hover{filter:brightness(1.12)}
+html.pc .btn.ghost:hover{border-color:#4a5a7d;filter:none;background:#222b3e}
+html.pc .card:hover,html.pc .tile:hover,html.pc .shopitem:hover,
+html.pc .skinchip:hover,html.pc .tw:hover{border-color:#4a5a7d;filter:brightness(1.08)}
+html.pc #btnMute:hover,html.pc #btnMenu:hover,html.pc .ovgear:hover{color:var(--text)}
+html.pc ::-webkit-scrollbar{width:8px;height:8px}
+html.pc ::-webkit-scrollbar-thumb{background:#2a3449;border-radius:4px}
+html.pc ::-webkit-scrollbar-track{background:transparent}
+.pcside,#pcTip{display:none}
+/* Spalten der Schmiede und Optionen (pc.js) gibt es nur im Querformat. */
+.pcshophead,.pcshop,.pccol{display:contents}
+/* Einstellungszeilen nur fuer den PC bleiben auf Handy und im Web unsichtbar. */
+html:not(.pc) .pconly{display:none!important}
+.pckey{display:flex;align-items:center;gap:10px;padding:3px 0;font-size:13px;color:var(--muted);text-align:left}
+.pckey .kbd{min-width:120px;text-align:center}
+.setrow.on .srval{color:var(--cyan)}
+.setrow:disabled{opacity:.45;cursor:default}
+html.pc #btnLang{display:none}
+/* Schmiede-Bonus: war "Werbung schauen" und sieht noch so aus (Filmklappe,
+   Countdown). Auf Steam gibt es keine Werbung, also gibt es ihn am PC nicht. */
+html.pc #btnShopBonus{display:none!important}
+/* Renderqualitaet Mittel/Niedrig: hart hochskalieren statt verwaschen. */
+canvas.grob{image-rendering:pixelated}
+#app .pcico img,#app .pcrow span img,#app .pcsell img{top:0}
+
+@media (min-aspect-ratio:5/4){
+  html.pc{ --col: clamp(380px, 62vh, 540px); --dlg: 600px }
+  html.pc body{display:block}
+  html.pc #app{
+    width:100%;
+    display:grid;
+    grid-template-columns: 1fr var(--col) 1fr;
+    grid-template-rows: auto auto auto auto auto 1fr;
+    background:
+      linear-gradient(90deg,
+        transparent calc(50% - var(--col)/2 - 1px), #ffffff12 0,
+        #ffffff12 calc(50% - var(--col)/2), var(--bg) 0,
+        var(--bg) calc(50% + var(--col)/2), #ffffff12 0,
+        #ffffff12 calc(50% + var(--col)/2 + 1px), transparent 0);
+  }
+  html.pc #hud{grid-column:2;grid-row:1}
+  html.pc #bossbar{grid-column:2;grid-row:2}
+  html.pc #heatWrap{grid-column:2;grid-row:3}
+  html.pc #relicBar,html.pc #itemBar{display:none}
+  html.pc #stage{grid-column:2;grid-row:6}
+  html.pc #app .pcside{display:block;grid-row:1 / -1;min-width:0;overflow-y:auto;
+    overscroll-behavior:contain;scrollbar-gutter:stable;padding:28px 26px}
+  html.pc #pcLeft{grid-column:1}
+  html.pc #pcRight{grid-column:3}
+  html.pc #app.title-only .pcside{visibility:hidden}
+
+  .pcin{max-width:340px;display:flex;flex-direction:column;gap:22px}
+  #pcLeft .pcin{margin-left:auto}
+  .pcside section{background:#0f141dcc;border:1px solid #232d40;border-radius:12px;padding:14px 16px;
+    box-shadow:0 10px 30px #00000055}
+  .pcside h3{font-family:'Press Start 2P',monospace;font-size:9px;letter-spacing:.5px;color:var(--muted);
+    margin-bottom:12px;display:flex;justify-content:space-between;line-height:1.5}
+  .pcside h3 span{color:#5a6478}
+  .pclogo{font-family:'Press Start 2P',monospace;font-size:18px;line-height:1.3;
+    background:linear-gradient(180deg,#fff3d6,var(--gold) 35%,var(--ember) 75%,var(--hot));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 14px #ff7a3345);text-align:right}
+  .pcrow{display:flex;justify-content:space-between;align-items:center;padding:6px 0;
+    border-bottom:1px solid #1b2333;font-size:14px;color:var(--muted)}
+  .pcrow:last-child{border-bottom:0}
+  .pcrow span{display:flex;align-items:center;gap:6px}
+  .pcrow b{font-family:'Press Start 2P',monospace;font-size:11px;color:var(--text);font-weight:400}
+  #pcWave{color:var(--ember2)} #pcGold{color:var(--gold)} #pcBalls{color:var(--cyan)} #pcHeat{color:var(--ember2)}
+  #pcRelics,#pcItems{display:flex;flex-direction:column;gap:6px}
+  .pcrelic,.pcitem{position:relative;display:flex;align-items:center;gap:10px;padding:7px 10px;
+    background:linear-gradient(160deg,#1c2334,#131926);border:1px solid var(--line);border-radius:9px;
+    color:var(--text);font:inherit;font-size:13.5px;text-align:left;width:100%}
+  .pcrelic:hover,.pcitem:hover{border-color:#4a5a7d;background:linear-gradient(160deg,#232b40,#171e2d)}
+  .pcrelic.r1{border-color:#2e7f9a} .pcrelic.r2{border-color:#c9971c} .pcrelic.r3{border-color:#c94dff}
+  .pcrelic.ed3{border-style:dashed}
+  .pcico{width:22px;display:flex;justify-content:center;flex-shrink:0}
+  .pcname{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+  .pcname em{font-style:normal;font-size:11px;color:var(--gold)}
+  .pccount{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--cyan)}
+  .pcitem.aus{opacity:.45}
+  .pcnone{font-size:13px;color:#5a6478;line-height:1.5}
+  .kbd{font-family:'Press Start 2P',monospace;font-size:7.5px;color:var(--text);background:#1a2130;
+    border:1px solid #33405e;border-bottom-width:2px;border-radius:5px;padding:4px 6px;white-space:nowrap}
+
+  #pcTip{display:block;position:fixed;z-index:30;max-width:300px;pointer-events:none;
+    background:#0d121bf5;border:1px solid #3a4661;border-radius:10px;padding:10px 12px;
+    font-size:13px;line-height:1.45;color:var(--text);box-shadow:0 12px 34px #000000aa;
+    opacity:0;transition:opacity .08s}
+  #pcTip.show{opacity:1}
+  #pcTip b{font-family:'Press Start 2P',monospace;font-size:9px;font-weight:400;color:var(--gold);line-height:1.6}
+  #pcTip .tipstat{font-size:12px;color:var(--cyan);margin:4px 0}
+
+  html.pc #toast{position:fixed;z-index:25;max-width:520px}
+  html.pc #obMask{position:fixed;inset:0}
+  html.pc #obText{position:fixed;width:min(440px,88%)}
+
+  /* Menues: ein mittiges Fenster ueber dem ganzen Bild statt eines
+     bildschirmfuellenden Handy-Blatts. */
+  html.pc #app .overlay{
+    position:fixed;inset:0;top:0;
+    overscroll-behavior:contain;
+    padding:32px calc(50vw - var(--dlg)/2 + 32px);
+    justify-content:safe center;
+    background:
+      linear-gradient(90deg,
+        #04060acc calc(50% - var(--dlg)/2), #2c3750 0,
+        #2c3750 calc(50% - var(--dlg)/2 + 1px), #10151ff7 0,
+        #10151ff7 calc(50% + var(--dlg)/2 - 1px), #2c3750 0,
+        #2c3750 calc(50% + var(--dlg)/2), #04060acc 0);
+  }
+  html.pc #app .overlay > :not(.btn):not(h2):not(.logo):not(.sub):not(.desc):not(.ovgear){max-width:460px}
+  html.pc #app #ovTitle > #titleWallet{max-width:none}
+  html.pc #app .overlay .desc{max-width:420px}
+  html.pc #app .overlay .ovgear{top:10px;right:calc(50vw - var(--dlg)/2 + 10px)}
+
+  /* Die Schmiede: breites Fenster, drei Spalten, kein Scrollen. */
+  html.pc #app #ovShop{
+    --sw: min(1240px, calc(100vw - 48px));
+    justify-content:flex-start;
+    padding:18px calc(50vw - var(--sw)/2 + 26px) 16px;
+    background:
+      linear-gradient(90deg,
+        #04060acc calc(50% - var(--sw)/2), #2c3750 0,
+        #2c3750 calc(50% - var(--sw)/2 + 1px), #10151ff7 0,
+        #10151ff7 calc(50% + var(--sw)/2 - 1px), #2c3750 0,
+        #2c3750 calc(50% + var(--sw)/2), #04060acc 0);
+  }
+  html.pc #app #ovShop > :not(.btn):not(h2):not(.ovgear){max-width:100%}
+  html.pc #app #ovShop .ovgear{right:calc(50vw - var(--sw)/2 + 10px);top:10px}
+  html.pc #app #ovShop .shoptabs{display:none}
+  html.pc #app #ovShop #shopKaufen,
+  html.pc #app #ovShop #shopBesitz{display:contents!important}
+  html.pc #app #ovShop .pcshophead{display:flex;align-items:center;justify-content:center;gap:16px;
+    width:100%;max-width:100%;flex-wrap:wrap}
+  html.pc #app #ovShop .pcshophead .shophead{width:auto;max-width:none;gap:14px;margin:0}
+  html.pc #app #ovShop .pcshophead #shopWallet{margin:0}
+  html.pc #app #ovShop .pcshophead #shopIncome{margin:0;flex-basis:100%}
+  html.pc #app #ovShop .pcshop{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:24px;
+    width:100%;max-width:100%;margin-top:10px;align-items:start;text-align:left}
+  html.pc #app #ovShop .pccol{display:flex;flex-direction:column;min-width:0}
+  html.pc #app #ovShop #shopOwned{flex-direction:column;flex-wrap:nowrap;gap:5px}
+  html.pc #app #ovShop .ownchip.pcown{cursor:default;padding:4px 5px 4px 9px;width:100%;min-height:38px}
+  html.pc #app #ovShop .ownchip.pcown .ocbody{flex:1;min-width:0}
+  html.pc #app #ovShop .ownchip.pcown .ocname,
+  html.pc #app #ovShop .ownchip.pcown .ocstat{overflow-wrap:anywhere}
+  html.pc #app .overlay .stat-chip{overflow-wrap:anywhere}
+  .pcforge:hover{border-color:var(--cyan)}
+  .pcforge:disabled{opacity:.4}
+  html.pc #app #ovShop .ownchip.pcown:hover{border-color:#4a5a7d}
+  .pcsell{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--muted);background:#1a2130;
+    border:1px solid #33405e;border-radius:6px;padding:5px 7px;margin-left:4px;white-space:nowrap;
+    display:flex;align-items:center;gap:4px;min-height:28px}
+  .pcsell b{color:var(--gold);font-weight:400}
+  .pcsell:hover{border-color:var(--danger);color:var(--text)}
+  .pcsell.arm{border-color:var(--danger);color:var(--danger);background:#2a1216}
+  html.pc #app #ovShop .pcshop .pccol{border-left:1px solid #1f2839;padding-left:24px}
+  html.pc #app #ovShop #shopBesitz > .pccol:first-child{border-left:0;padding-left:0}
+  html.pc #app #ovShop .shoplbl:first-child{margin-top:0}
+  html.pc #app #ovShop .pinlbl{min-height:32px}
+  html.pc #app #ovShop .btn.ghost.pinrm{min-height:30px;padding:5px 8px}
+  html.pc #app #ovShop .shoprow,html.pc #app #ovShop .ownrow,html.pc #app #ovShop .shoplbl{max-width:100%}
+  html.pc #app #ovShop > .shopbtns.shopbtns{position:static;background:none;max-width:760px;margin-top:auto;padding-top:10px}
+
+  /* Vereintes 3-Reiter-Menue (Spiel / Optionen zweispaltig / 50 Skins). */
+  html.pc #app #ovPause{--dlg:min(940px, calc(100vw - 48px));justify-content:flex-start;
+    padding-top:20px;padding-bottom:18px}
+  html.pc #app #ovPause #menuTabs{max-width:460px;margin:6px auto 4px}
+  html.pc #app #ovPause #menuSpiel{max-width:460px}
+  html.pc #app #ovPause #menuEin,
+  html.pc #app #ovPause #menuGarde{max-width:100%}
+  html.pc #app #ovPause #menuEin[hidden],
+  html.pc #app #ovPause #menuGarde[hidden],
+  html.pc #app #ovPause #menuSpiel[hidden]{display:none}
+  html.pc #app #ovPause .pcset{display:grid;grid-template-columns:1fr 1fr;gap:28px;width:100%;
+    margin-top:6px;align-items:start}
+  html.pc #app #ovPause .pccol{display:flex;flex-direction:column;align-items:stretch;min-width:0}
+  html.pc #app #ovPause .pccol + .pccol{border-left:1px solid #1f2839;padding-left:28px}
+  html.pc #app #ovPause .shoplbl{margin:8px 0 3px;max-width:100%}
+  html.pc #app #ovPause .pccol > .shoplbl:first-child{margin-top:0}
+  html.pc #app #ovPause .setrow{max-width:100%;width:100%;margin-top:4px;padding:6px 11px;min-height:34px}
+  html.pc #app #ovPause .setrow.slid{gap:4px;padding:6px 11px}
+  html.pc #app #ovPause #pcKeys{display:flex;flex-direction:column;margin-bottom:8px}
+  html.pc #app #ovPause #wardrobe{max-width:100%;align-items:stretch}
+  html.pc #app #ovPause #wardrobe .skinrow{justify-content:flex-start;margin-bottom:4px}
+  html.pc #app #ovPause #wardrobe .skinlbl{max-width:100%;margin:4px 0 2px}
+  html.pc #app #ovPause > .settingsClose{margin-top:auto}
+
+  /* 6-Reiter-Shop (Boni, 50 Skins, Einschlag, Pins, Kisten, Splitter). */
+  html.pc #app #ovAltar{--dlg:min(940px, calc(100vw - 48px));justify-content:flex-start;
+    padding-top:20px;padding-bottom:18px}
+  html.pc #app #ovAltar > :not(.btn):not(h2):not(.ovgear){max-width:100%}
+  html.pc #app #ovAltar .shophead{max-width:100%;padding-right:36px}
+  html.pc #app #ovAltar #altarTabs{max-width:100%;flex-wrap:nowrap;margin:8px 0 4px}
+  html.pc #app #ovAltar #altarTabs .ownchip{flex:1 1 0;min-height:36px;font-size:7.5px}
+  html.pc #app #ovAltar #altarBody{display:grid;grid-template-columns:1fr 1fr;gap:8px;
+    max-width:100%;width:100%;align-content:start}
+  html.pc #app #ovAltar #altarBody .card{padding:8px 10px}
+  html.pc #app #ovAltar #altarBody > .skinlbl,
+  html.pc #app #ovAltar #altarBody > .skinrow{grid-column:1 / -1;max-width:100%}
+  html.pc #app #ovAltar #altarBody > .skinlbl{margin:4px 0 2px}
+  html.pc #app #ovAltar #altarBody > .skinrow{justify-content:flex-start;margin-bottom:4px}
+  html.pc #app #ovAltar #altarBody > .shoplbl:not(.skinlbl),
+  html.pc #app #ovAltar #altarBody > .kistenstand,
+  html.pc #app #ovAltar #altarBody > .kistenpity,
+  html.pc #app #ovAltar #altarBody > .kistenquoten,
+  html.pc #app #ovAltar #altarBody > .card:only-of-type{
+    grid-column:1 / -1;max-width:520px;width:100%;margin-left:auto;margin-right:auto}
+  html.pc #app #ovAltar #altarFuss{max-width:640px;margin-top:6px}
+  html.pc #app #ovAltar > .shopbtns{max-width:360px;margin-top:auto;padding-top:10px}
+
+  /* Kompendium und Statistik: zwei Textspalten statt einer Handy-Liste. */
+  html.pc #app #ovCodex,html.pc #app #ovStats{--dlg:min(960px, calc(100vw - 48px))}
+  html.pc #app #codexBody,html.pc #app #statsBody{max-width:none!important;column-count:2;column-gap:40px;text-align:left}
+  html.pc #app #codexBody > *,html.pc #app #statsBody > *{break-inside:avoid;max-width:none}
+
+  /* Titel und Wellen-Intro bleiben bildschirmfuellend, nur groesser. */
+  html.pc #app #ovTitle,html.pc #app #ovWave{padding:36px;background:#070a10e6}
+  html.pc #app #ovTitle .ovgear,html.pc #app #ovWave .ovgear{right:16px;top:14px}
+  html.pc #app #ovTitle #titleWallet{left:16px;top:14px}
+  html.pc #app #ovTitle .logo{font-size:46px}
+  html.pc #app #ovTitle .sub{font-size:11px;margin-top:14px}
+  html.pc #app #ovTitle .tilerow{max-width:460px}
+  html.pc #app #ovTitle #btnStart,html.pc #app #ovTitle #btnContinue{min-width:320px}
+  html.pc #app #ovPrivacy{--dlg:min(860px, calc(100vw - 48px));padding-top:24px;padding-bottom:24px}
+  html.pc #privacyFrame{max-width:100%}
+}
+/* Schmale PC-Fenster (4:3, 5:4): Seitenleisten und Schmiede enger.
+   layout.mjs prueft 1013x760; dort wurden Namen abgeschnitten. */
+@media (min-aspect-ratio:5/4) and (max-aspect-ratio:3/2){
+  html.pc{ --col: clamp(360px, 56vh, 480px) }
+  html.pc #app .pcside{padding:20px 12px}
+  .pcside section{padding:12px 12px}
+  .pcrelic,.pcitem{gap:8px;padding:6px 8px;font-size:12.5px}
+  html.pc #app #ovShop{padding-left:calc(50vw - var(--sw)/2 + 16px);padding-right:calc(50vw - var(--sw)/2 + 16px)}
+  html.pc #app #ovShop .pcshop{gap:14px}
+  html.pc #app #ovShop .pcshop .pccol{padding-left:14px}
+  html.pc #app #ovShop .pcsell .lbl{display:none}
+}

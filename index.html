@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c1017">
+<title>Plinko Rogue</title>
+<!-- Symbole und Manifest. Vorher war beides tot: das Manifest war
+     nirgends eingebunden und verwies auf einen Ordner ../icons, den es
+     nicht gab — deshalb der 404 auf favicon.ico und ein Bildschirmfoto
+     statt eines Symbols auf dem Homescreen. -->
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Plinko Rogue">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<!-- title-only blendet HUD, Boss- und Hitzeleiste sowie die Artefakt-Slots
+     aus. Beim Laden ist der Titelbildschirm sichtbar, also steht die Klasse
+     schon hier; danach schalten show()/hide() sie mit. -->
+<div id="app" class="title-only">
+  <header id="hud">
+    <div id="hudChips">
+    <div class="hud-chip" id="waveChip"><span id="waveWord" data-i18n="hud.wave">WELLE</span> <span id="waveNum">1</span></div>
+    <div class="hud-chip" id="goldChip"><i data-ico="ico_gold" data-sz="13"></i> <span id="goldNum">0</span></div>
+    <div class="hud-chip" id="ballsChip"><span id="ballDots"></span></div>
+    <button id="btnBuyBall">＋◉ 30◈</button>
+    </div>
+    <div id="hudBtns">
+    <span id="passBadge" style="display:none" title="Forge Pass"><i data-ico="ico_ticket" data-sz="12"></i></span>
+    <button id="btnMute" data-i18n-aria="aria.mute"><i data-ico="ico_sound_on" data-sz="16"></i></button>
+    <button id="btnMenu" data-i18n-aria="aria.menu"><i data-ico="ico_menu" data-sz="16"></i></button>
+    </div>
+  </header>
+
+  <div id="bossbar">
+    <div id="bossName"><span id="bossNameTxt"></span><span id="bossHpTxt"></span></div>
+    <div id="bossMod" hidden></div>
+    <div id="bossHpWrap"><div id="bossHp"></div></div>
+  </div>
+
+  <div id="heatWrap">
+    <span id="heatLabel" data-i18n="hud.heat">SCHMIEDE-HITZE</span>
+    <div id="heatBar"><div id="heatFill"></div></div>
+    <span id="heatMult">×1.0</span>
+  </div>
+
+  <div id="relicBar"></div>
+  <div id="itemBar" hidden></div>
+
+  <div id="stage">
+    <canvas id="cv"></canvas>
+
+    <div class="overlay" id="ovTitle">
+      <!-- Zahnrad in jeder Sackgasse. Die Einstellungen hingen vorher
+           ausschliesslich am Pausenmenue, und das ist nur aus dem Spiel
+           heraus erreichbar — vom Titelbild, aus dem Shop, vor einer
+           Welle, nach Sieg und nach Tod kam man gar nicht hin. -->
+      <button class="ovgear" data-i18n-aria="pause.settings"><i data-ico="ico_gear" data-sz="18"></i></button>
+      <!-- Waehrungsleiste. Beide Staende oben, wo man sie erwartet; ein
+           Tipp fuehrt in den Shop. -->
+      <div id="titleWallet">
+        <button class="tw" id="twSoul"><i data-ico="ico_gem" data-sz="13"></i><span id="twSoulVal">0</span></button>
+        <button class="tw" id="twShard"><i data-ico="ico_shard" data-sz="13"></i><span id="twShardVal">0</span></button>
+      </div>
+      <div class="logo" data-i18n="app.name">PLINKO ROGUE</div>
+      <div class="sub" data-i18n="app.tagline">Roguelike Forge</div>
+      <!-- Ein Hauptknopf, darunter vier gleich große Kacheln. Läuft ein
+           gespeicherter Run, wird "Fortsetzen" zum Hauptknopf und
+           "Starten" rückt als Nebenknopf darunter. -->
+      <button class="btn" id="btnContinue" style="display:none" data-i18n="title.continue">▶ RUN FORTSETZEN</button>
+      <button class="btn" id="btnStart" data-i18n="title.start">SCHMIEDEN STARTEN</button>
+
+      <div class="tilerow" style="margin-top:18px">
+        <button class="tile accent" id="btnAltar">
+          <i data-ico="ico_anvil" data-sz="22"></i>
+          <span class="tlabel" data-i18n="tile.altar">ALTAR</span>
+        </button>
+        <button class="tile" id="btnDaily">
+          <i data-ico="ico_cal" data-sz="22"></i>
+          <span class="tlabel" data-i18n="tile.daily">DAILY</span>
+          <span class="tval" id="dailyTval"></span>
+        </button>
+        <button class="tile" id="btnStats">
+          <i data-ico="ico_chart" data-sz="22"></i>
+          <span class="tlabel" data-i18n="tile.stats">STATISTIK</span>
+          <span class="tval" id="bestTval"></span>
+        </button>
+        <!-- Flagge statt Weltkugel und Kuerzel: Sie liest sich schneller
+             und braucht selbst keine Uebersetzung. Das Sprite wird in
+             updateTitleTiles() gesetzt. -->
+        <button class="tile" id="btnLang">
+          <span id="langFlag" class="tflag"></span>
+          <span class="tlabel" data-i18n="tile.lang">SPRACHE</span>
+          <span class="tval" id="langTval"></span>
+        </button>
+        <!-- PC: Einstellungen wie in jedem PC-Spiel direkt im Hauptmenü.
+             Die Sprache steckt dort mit drin, daher ersetzt die Kachel
+             auf dem PC die Sprach-Kachel. -->
+        <button class="tile pconly" id="btnSettingsT">
+          <i data-ico="ico_gear" data-sz="22"></i>
+          <span class="tlabel" data-i18n="tile.settings">EINSTELLUNGEN</span>
+        </button>
+      </div>
+
+      <button class="btn ghost" id="btnQuit" style="display:none;margin-top:10px" data-i18n="title.quit">BEENDEN</button>
+    </div>
+
+    <div class="overlay hidden" id="ovLang">
+      <h2 class="ovh">🌐 <span data-i18n="lang.title">SPRACHE</span></h2>
+      <div id="langList" class="shoprow" style="margin-top:16px"></div>
+      <button class="btn ghost" id="btnLangBack" data-i18n="common.back">ZURÜCK</button>
+    </div>
+
+    <div class="overlay hidden" id="ovShop">
+      <button class="ovgear" data-i18n-aria="pause.settings"><i data-ico="ico_gear" data-sz="18"></i></button>
+      <!-- Titel und Goldstand in EINER Zeile. Vorher stand der Geldbeutel
+           als eigener Kasten unter der Ueberschrift: 20 px Titel, darunter
+           45 px Kasten. Nebeneinander kostet beides zusammen so viel wie
+           der Kasten allein. -->
+      <div class="shophead">
+        <h2 class="ovh"><i data-ico="ico_anvil" data-sz="20"></i> <span data-i18n="shop.title">DIE SCHMIEDE</span></h2>
+        <div id="shopWallet"></div>
+      </div>
+      <p class="stat" id="shopIncome"></p>
+      <!-- Zwei Reiter statt einer Seite. Gemessen war der Shop im
+           Spaetspiel 1888 px hoch bei 915 px Bildschirm — 2,1
+           Bildschirme, davon 46 % zwei Listen mit DENSELBEN Artefakten. -->
+      <div class="togglerow shoptabs">
+        <button class="ownchip" id="tabBuy"></button>
+        <button class="ownchip" id="tabOwn"></button>
+      </div>
+
+      <div id="shopKaufen" style="display:contents">
+        <p class="shoplbl"><span data-i18n="shop.artifacts">ARTEFAKTE</span> <span style="color:#5a6478" id="slotInfo"></span></p>
+        <div id="shopArt" class="shoprow"></div>
+        <!-- "Pin entfernen" steht IN der Beschriftungszeile, nicht als
+             eigener vollbreiter Knopf darunter. Der Knopf kostete 50 px
+             plus Abstand; hier zieht er die Zeile nur auf sein Tippziel
+             von 44 pt hoch, das er ohnehin braucht. -->
+        <p class="shoplbl pinlbl"><span><span data-i18n="shop.pins">PINS &amp; UPGRADES</span> <span style="color:#5a6478" id="pinInfo"></span></span><span class="pinbtns"><button class="btn ghost pinrm" id="btnFusePin" style="display:none"></button><button class="btn ghost pinrm" id="btnRemovePin"></button></span></p>
+        <div id="shopPins" class="shoprow"></div>
+        <p class="shoplbl" data-i18n="shop.items">VERBRAUCHSGEGENSTÄNDE</p>
+        <div id="shopUse" class="shoprow"></div>
+      </div>
+
+      <div id="shopBesitz" style="display:contents">
+        <p class="shoplbl" id="ownLbl"></p>
+        <div id="shopOwned" class="ownrow"></div>
+        <p class="shoplbl" id="itemLbl"></p>
+        <div id="itemRow" class="ownrow"></div>
+      </div>
+      <div class="shopbtns">
+        <button class="btn ghost" id="btnShopReroll"></button>
+        <button class="btn ghost" id="btnShopBonus"></button>
+        <button class="btn" id="btnShopNext" data-i18n="shop.next">WEITER ▶</button>
+      </div>
+      <div id="premSection" style="display:none;width:100%;max-width:330px">
+        <p class="shoplbl" style="margin-top:12px" data-i18n="shop.premium">PREMIUM</p>
+        <div class="premrow">
+          <button class="prem" data-k="starter"><i data-ico="ico_bag" data-sz="26"></i><span data-i18n="prem.starter.short">STARTER</span></button>
+          <button class="prem" data-k="gacha"><i data-ico="capsule_closed" data-sz="26"></i><span data-i18n="prem.gacha.short">KAPSEL</span></button>
+          <button class="prem" data-k="pass"><i data-ico="ico_ticket" data-sz="26"></i><span data-i18n="prem.pass.short">PASS</span></button>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="overlay hidden" id="ovAltar">
+      <button class="ovgear" data-i18n-aria="pause.settings"><i data-ico="ico_gear" data-sz="18"></i></button>
+      <!-- Kopf wie in der Schmiede: Titel links, beide Waehrungsstaende
+           rechts. Vier Reiter darunter, weil vier Dinge hier verkauft
+           werden und eine durchlaufende Liste sonst wieder zwei
+           Bildschirme hoch waere — dieselbe Falle wie beim Pin-Shop. -->
+      <div class="shophead">
+        <h2 class="ovh" data-i18n="altar.title">SHOP</h2>
+        <div id="altarWallet"></div>
+      </div>
+      <!-- Sechs Reiter. Huellen, Einschlag und Pin-Aussehen standen erst
+           gemeinsam unter "Huellen" — die fuenfzig Huellen gingen dort
+           zwischen den anderen Waren unter, man scrollte an ihnen vorbei.
+           Die Leiste bricht auf schmalen Geraeten in zwei Zeilen um. -->
+      <div class="togglerow shoptabs" id="altarTabs">
+        <button class="ownchip" id="tabAuf"></button>
+        <button class="ownchip" id="tabHuellen"></button>
+        <button class="ownchip" id="tabEinschlag"></button>
+        <button class="ownchip" id="tabPins"></button>
+        <button class="ownchip" id="tabKisten"></button>
+        <button class="ownchip" id="tabSplitter"></button>
+      </div>
+      <div id="altarBody" class="shoprow" style="margin-top:6px"></div>
+      <p class="stat" id="altarFuss"></p>
+      <div class="shopbtns">
+        <button class="btn ghost" id="btnAltarBack" data-i18n="common.back">ZURÜCK</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="ovWave" style="background:#0b0f16d9">
+      <button class="ovgear" data-i18n-aria="pause.settings"><i data-ico="ico_gear" data-sz="18"></i></button>
+      <p class="sub" id="wvNum"></p>
+      <h2 class="ovh" id="wvBoss" style="font-size:16px;margin-top:10px;color:var(--ember2)"></h2>
+      <p class="stat" id="wvHp" style="margin-top:8px"></p>
+      <p class="stat" id="wvAbil" style="max-width:300px;line-height:1.7"></p>
+      <p class="stat" id="wvMod" style="color:var(--danger);max-width:300px;line-height:1.7"></p>
+      <p class="stat" id="wvTheme" style="color:var(--cyan)"></p>
+      <button class="btn" id="btnWaveStart" style="margin-top:22px" data-i18n="wave.start">▶ WELLE STARTEN</button>
+    </div>
+
+    <div class="overlay hidden" id="ovRelikt" style="background:#0b0f16e6">
+      <p class="sub" data-i18n="relikt.sub">ELITE BESIEGT</p>
+      <h2 class="ovh" style="font-size:15px;margin-top:8px;color:#ff7a2e" data-i18n="relikt.title">WÄHLE EIN RELIKT</h2>
+      <p class="stat" style="max-width:300px;line-height:1.7" data-i18n="relikt.hint">Endlos-Relikte sind stark, haben einen Nachteil und belegen keinen Platz.</p>
+      <div id="reliktWahl" class="shoprow" style="margin-top:12px"></div>
+    </div>
+
+    <div class="overlay hidden" id="ovWin">
+      <button class="ovgear" data-i18n-aria="pause.settings"><i data-ico="ico_gear" data-sz="18"></i></button>
+      <div><i data-ico="ico_medal" data-sz="52"></i></div>
+      <h2 class="ovh" style="color:var(--gold)" data-i18n="win.title">SCHMIEDE BEZWUNGEN!</h2>
+      <p class="stat" id="winSub"></p>
+      <p class="stat"><i data-ico="ico_gem" data-sz="12"></i> <span data-i18n="win.reward">Belohnung</span>: <b id="winSoul">+0</b></p>
+      <p class="desc" style="margin-top:10px" data-i18n="win.endlessDesc"></p>
+      <button class="btn" id="btnEndless" data-i18n="win.endless">∞ ENDLOS WEITER</button>
+      <button class="btn ghost" id="btnWinFinish" data-i18n="win.finish">SIEG EINSACKEN</button>
+    </div>
+
+    <div class="overlay hidden" id="ovPrem">
+      <div id="premContent" style="display:flex;flex-direction:column;align-items:center;max-width:300px"></div>
+    </div>
+
+    <!-- Rueckfrage. EIGENES Overlay statt ovPrem: Von der Huellen-Vorschau
+         (z-index 13) aus waere eine Frage auf ovPrem (12) unsichtbar
+         dahinter erschienen — man haette auf "Kaufen" getippt und nichts
+         waere passiert. -->
+    <div class="overlay hidden" id="ovFrage">
+      <div id="frageInhalt" style="display:flex;flex-direction:column;align-items:center;max-width:300px"></div>
+    </div>
+
+    <!-- Huellen-Vorschau. Gekauft wurde frueher nach einem 26 px grossen
+         Standbild; Schweif, Partikel und Einschlag sah man erst danach.
+         Hier faellt eine Kugel in Schleife durch vier Pins, gezeichnet
+         von demselben kugelZeichnen() wie im Spiel. -->
+    <div class="overlay hidden" id="ovSkin">
+      <button class="ovgear" data-i18n-aria="pause.settings"><i data-ico="ico_gear" data-sz="18"></i></button>
+      <h2 class="ovh" id="skinName"></h2>
+      <p class="desc" id="skinRar" style="margin:-4px 0 8px"></p>
+      <canvas id="skinCanvas" width="200" height="260" aria-hidden="true"></canvas>
+      <p class="desc" id="skinFx" style="max-width:280px;margin:10px 0 0"></p>
+      <button class="btn" id="btnSkinDo"></button>
+      <button class="btn ghost" id="btnSkinBack" data-i18n="common.back">ZURÜCK</button>
+    </div>
+
+    <div class="overlay hidden" id="ovDead">
+      <button class="ovgear" data-i18n-aria="pause.settings"><i data-ico="ico_gear" data-sz="18"></i></button>
+      <h2 class="ovh" style="color:var(--danger)" data-i18n="dead.title">Die Esse erkaltet …</h2>
+      <p class="stat"><span data-i18n="dead.wave">Erreichte Welle</span>: <b id="stWave">1</b></p>
+      <p class="stat"><span data-i18n="dead.dmg">Gesamtschaden</span>: <b id="stDmg">0</b></p>
+      <p class="stat"><span data-i18n="dead.combo">Längste Combo</span>: <b id="stCombo">0</b></p>
+      <p class="stat"><i data-ico="ico_gem" data-sz="13"></i> <span data-i18n="dead.soul">Seelenglut</span>: <b id="stSoul">+0</b></p>
+      <button class="btn" id="btnRescue"></button>
+      <div class="shopbtns">
+        <button class="btn ghost" id="btnRestart" data-i18n="dead.restart">Neu schmieden</button>
+        <button class="btn ghost" id="btnDeadTitle" data-i18n="common.mainMenu">HAUPTMENÜ</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="ovAd">
+      <h2 class="ovh" id="adTitle"></h2>
+      <div id="adBox">
+        <span class="adlabel" data-i18n="rescue.label">SCHMIEDE-BONUS</span>
+        <span id="adCount">3</span>
+      </div>
+      <p class="stat" data-i18n="rescue.after">Danach: +3 Kugeln, der Run geht weiter.</p>
+    </div>
+
+    <!-- EIN Menue statt zweier. Pausenmenue und Einstellungen waren
+         getrennte Bildschirme fuer dieselbe Sache: Man kam aus dem
+         Hamburger ins eine und musste von dort ins andere. Jetzt drei
+         Reiter in einem Bildschirm — und die Garderobe hat einen eigenen,
+         statt unten an den Einstellungen zu haengen.
+         Der Reiter SPIEL erscheint nur im laufenden Run: Vom Titelbild
+         aus gibt es nichts fortzusetzen und nichts aufzugeben. -->
+    <div class="overlay hidden" id="ovPause">
+      <h2 class="ovh" style="text-align:center" data-i18n="pause.menu">MENÜ</h2>
+      <div class="togglerow menutabs" id="menuTabs">
+        <button class="ownchip" id="tabSpiel"></button>
+        <button class="ownchip" id="tabEin"></button>
+        <button class="ownchip" id="tabGarde"></button>
+      </div>
+
+      <div id="menuSpiel">
+        <p class="stat" style="margin-top:8px"><span data-i18n="hud.wave">Welle</span> <b id="pWave">1</b> · <b id="pGold">0</b> <i data-ico="ico_gold" data-sz="11"></i></p>
+        <button class="btn" id="btnResume" style="margin-top:12px" data-i18n="pause.resume">▶ WEITER</button>
+        <div class="tilerow" style="margin-top:16px">
+          <button class="tile" id="btnCodex">
+            <i data-ico="ico_book" data-sz="20"></i>
+            <span class="tlabel" data-i18n="tile.codex">KOMPENDIUM</span>
+          </button>
+          <button class="tile" id="btnStatsP">
+            <i data-ico="ico_chart" data-sz="20"></i>
+            <span class="tlabel" data-i18n="tile.stats">STATISTIK</span>
+          </button>
+          <button class="tile" id="btnReplayTut">
+            <i data-ico="ico_cap" data-sz="20"></i>
+            <span class="tlabel" data-i18n="tile.tutorial">ANLEITUNG</span>
+          </button>
+        </div>
+        <div class="shopbtns">
+          <button class="btn ghost" id="btnNewRun" data-i18n="pause.newRun">Neuer Run</button>
+          <button class="btn ghost" id="btnPauseTitle" data-i18n="common.mainMenu">HAUPTMENÜ</button>
+        </div>
+      </div>
+
+      <div id="menuEin">
+        <div class="setrow slid" id="rowVol">
+          <span class="srhead"><i data-ico="ico_volume" data-sz="13"></i>
+            <span class="srlabel" data-i18n="pause.volume">LAUTSTÄRKE</span>
+            <span class="srval"><span id="volVal">75</span>%</span></span>
+          <input type="range" id="volSlider" min="0" max="100" value="75" class="slider" data-i18n-aria="pause.volume">
+        </div>
+        <!-- Nur PC (html.pc): Musik und Effekte getrennt, wie dort üblich -->
+        <div class="setrow slid pconly" id="rowMusic">
+          <span class="srhead"><i data-ico="ico_note" data-sz="13"></i>
+            <span class="srlabel" data-i18n="sw.music">MUSIK</span>
+            <span class="srval"><span id="musicVal">100</span>%</span></span>
+          <input type="range" id="musicSlider" min="0" max="100" value="100" class="slider" data-i18n-aria="sw.music">
+        </div>
+        <div class="setrow slid pconly" id="rowSfx">
+          <span class="srhead"><i data-ico="ico_sound_on" data-sz="13"></i>
+            <span class="srlabel" data-i18n="pause.sfx">EFFEKTE</span>
+            <span class="srval"><span id="sfxVal">100</span>%</span></span>
+          <input type="range" id="sfxSlider" min="0" max="100" value="100" class="slider" data-i18n-aria="pause.sfx">
+        </div>
+        <div class="setrow slid" id="rowShake">
+          <span class="srhead"><i data-ico="ico_giant" data-sz="14"></i>
+            <span class="srlabel" data-i18n="pause.shake">BILDSCHÜTTELN</span>
+            <span class="srval"><span id="shakeVal">100</span>%</span></span>
+          <input type="range" id="shakeSlider" min="0" max="150" value="100" class="slider" data-i18n-aria="pause.shake">
+        </div>
+        <!-- Blitze und Aufhellungen getrennt regelbar. Sie sind der Teil
+             der Darstellung, der Leuten mit Lichtempfindlichkeit zu
+             schaffen macht — und bisher liess sich nur das Schuetteln
+             daempfen. -->
+        <div class="setrow slid" id="rowFlash">
+          <span class="srhead"><i data-ico="ico_warn" data-sz="13"></i>
+            <span class="srlabel" data-i18n="pause.flash">BLITZE</span>
+            <span class="srval"><span id="flashVal">100</span>%</span></span>
+          <input type="range" id="flashSlider" min="0" max="100" value="100" class="slider" data-i18n-aria="pause.flash">
+        </div>
+        <div class="togglerow" id="rowToggles">
+          <button class="ownchip" id="btnMusic"></button>
+          <button class="ownchip" id="btnVib"></button>
+        </div>
+        <button class="setrow" id="btnLangP">
+          <span style="font-size:13px;line-height:1">🌐</span>
+          <span class="srlabel" data-i18n="lang.title">SPRACHE</span>
+          <span class="srval" id="langRowVal">Deutsch ›</span>
+        </button>
+        <button class="setrow" id="btnFullscreen" style="display:none">
+          <span style="font-size:13px;line-height:1">⛶</span>
+          <span class="srlabel" data-i18n="pc.mode">ANZEIGEMODUS</span>
+          <span class="srval" id="fullscreenVal"></span>
+        </button>
+        <button class="setrow pconly" id="btnRes" style="display:none">
+          <span style="font-size:13px;line-height:1">▭</span>
+          <span class="srlabel" data-i18n="pc.res">FENSTERGRÖSSE</span>
+          <span class="srval" id="resVal"></span>
+        </button>
+        <button class="setrow pconly" id="btnQuality">
+          <span style="font-size:13px;line-height:1">◩</span>
+          <span class="srlabel" data-i18n="pc.quality">RENDERQUALITÄT</span>
+          <span class="srval" id="qualityVal"></span>
+        </button>
+        <button class="setrow pconly" id="btnBgPause">
+          <span style="font-size:13px;line-height:1">⏸</span>
+          <span class="srlabel" data-i18n="pc.bgPause">PAUSE IM HINTERGRUND</span>
+          <span class="srval" id="bgPauseVal"></span>
+        </button>
+        <button class="setrow" id="btnAdPrivacy" style="display:none">
+          <i data-ico="ico_video" data-sz="13"></i>
+          <span class="srlabel" data-i18n="ads.privacy">WERBE-EINWILLIGUNG</span>
+          <span class="srval">›</span>
+        </button>
+        <button class="setrow" id="btnPrivacy">
+          <i data-ico="ico_lock" data-sz="13"></i>
+          <span class="srlabel" data-i18n="pause.privacy">DATENSCHUTZ</span>
+          <span class="srval">›</span>
+        </button>
+        <div id="pcKeys" class="pconly"></div>
+      </div>
+
+      <div id="menuGarde">
+        <p class="stat" id="wardrobeNow" style="margin:0 0 6px"></p>
+        <div id="wardrobe"></div>
+      </div>
+
+      <button class="btn ghost settingsClose" data-i18n="common.back">ZURÜCK</button>
+    </div>
+
+    <div class="overlay hidden" id="ovPrivacy">
+      <iframe id="privacyFrame" title="Datenschutz" data-i18n-aria="pause.privacy"></iframe>
+      <button class="btn" id="btnPrivacyBack" data-i18n="common.back">ZURÜCK</button>
+    </div>
+
+    <div class="overlay hidden" id="ovCodex">
+      <div id="codexBody" style="width:100%;max-width:340px"></div>
+      <button class="btn codexClose" style="margin-top:20px" data-i18n="common.close">SCHLIESSEN</button>
+    </div>
+
+    <div class="overlay hidden" id="ovStats">
+      <div id="statsBody" style="width:100%;max-width:340px"></div>
+      <button class="btn statsClose" style="margin-top:20px" data-i18n="common.close">SCHLIESSEN</button>
+    </div>
+
+    <button id="btnCancelPlace" class="btn ghost" style="display:none;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:6"></button>
+
+    <div id="toast"></div>
+  </div>
+
+  <!-- Gefuehrte Anleitung. Geschwister von #stage, nicht Kind: Nur so
+       reicht sie ueber das HUD. Die Maske DUNKELT nur — gesperrt wird in
+       game.js ueber Zuhoerer in der Erfassungsphase. Ein z-index-Spiel
+       waere hier zwecklos: Jedes Overlay bildet einen eigenen
+       Stapelkontext, ein Element darin kann die Maske nie ueberragen.
+       Und eine Maske, die nichts blockiert, kann das Spiel auch dann
+       nicht lahmlegen, wenn sie einmal stehen bleibt.
+       Die Leiste steht immer GEGENUEBER dem Ziel. -->
+  <!-- Die Maske ist VIER Streifen um das freigegebene Element herum, kein
+       einzelner Vorhang. Ein Vorhang haette das Element mitverdunkelt —
+       darueberheben geht nicht, weil jedes Overlay einen eigenen
+       Stapelkontext bildet. Vier Streifen lassen einfach ein Loch. -->
+  <div id="obMask" hidden>
+    <div class="obTeil" id="obOben"></div>
+    <div class="obTeil" id="obUnten"></div>
+    <div class="obTeil" id="obLinks"></div>
+    <div class="obTeil" id="obRechts"></div>
+  </div>
+  <div id="obText" hidden>
+    <span id="obNum"></span>
+    <p id="obSatz"></p>
+    <button id="btnObSkip" data-i18n="tut.skip">ÜBERSPRINGEN ✕</button>
+  </div>
+</div>
+
+<!-- Capacitor-Kern und Plugin-Bruecken (tools/vendor_capacitor.py). Ohne sie
+     bleibt Capacitor.Plugins in der App leer: kein AdMob, keine Zuruecktaste. -->
+<script src="vendor/capacitor/core.js"></script>
+<script src="vendor/capacitor/admob.js"></script>
+<script src="vendor/capacitor/app.js"></script>
+<script src="vendor/capacitor/haptics.js"></script>
+<script src="vendor/capacitor/splash-screen.js"></script>
+<script src="vendor/capacitor/status-bar.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/config.js"></script>
+<script src="js/native.js"></script>
+<script src="locales/de.js"></script>
+<script src="locales/en.js"></script>
+<script src="locales/es.js"></script>
+<script src="locales/fr.js"></script>
+<script src="js/i18n.js"></script>
+<!-- Vor game.js: COMMERCE wird beim Aufbau des Shops gebraucht. -->
+<script src="js/commerce.js"></script>
+<script src="js/ads.js"></script>
+<script src="js/game.js"></script>
+<script src="js/pc.js"></script>
+</body>
+</html>

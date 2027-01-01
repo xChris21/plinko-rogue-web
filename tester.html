@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plinko Rogue · Testers wanted</title>
+<meta name="description" content="Play Plinko Rogue before everyone else. Free, for Android.">
+<meta name="theme-color" content="#0c1017">
+<meta property="og:title" content="Plinko Rogue · Testers wanted">
+<meta property="og:description" content="Play the game before everyone else. Free, for Android.">
+<meta property="og:image" content="https://xchris21.github.io/plinko-rogue-web/icons/icon-512.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+/* Seite fuer TikTok-Tester (12/2026). Nur Englisch (Inhaber, 29.12.2026).
+   Kopie unter https://xchris21.github.io/plinko, siehe store/TIKTOK.md. Eigenstaendig: kein Spielcode,
+   nur die Schriften und das Icon aus www/. Farben wie styles.css. */
+@font-face{font-family:'Press Start 2P';src:url(fonts/PressStart2P.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url(fonts/IBMPlexSans-400-latin.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;font-display:swap;src:url(fonts/IBMPlexSans-600-latin.woff2) format('woff2')}
+:root{--bg:#0c1017;--panel:#141a24;--panel2:#1a2130;--text:#eaeef6;--muted:#8b95a8;
+  --ember:#ff7a33;--ember2:#ffb347;--gold:#ffd257;--cyan:#54e0ff;--hot:#ff4d2e}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',system-ui,sans-serif;line-height:1.5}
+canvas#brett{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.55}
+.schleier{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,#ff7a3322,transparent 60%),linear-gradient(180deg,#0c101700 0%,#0c1017cc 55%,#0c1017 100%)}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:44px 20px 60px}
+.kopf{text-align:center}
+.kopf img{width:104px;height:104px;border-radius:24px;box-shadow:0 0 0 2px #ff7a3355,0 0 40px #ff7a3355;
+  animation:schweben 4s ease-in-out infinite}
+@keyframes schweben{50%{transform:translateY(-6px)}}
+h1{font-family:'Press Start 2P',monospace;font-size:26px;line-height:1.35;margin:22px 0 6px;
+  background:linear-gradient(180deg,var(--gold),var(--ember) 70%,var(--hot));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 #5a1d08)}
+.zaehler{display:inline-flex;align-items:center;margin:22px 0 30px;padding:12px 18px;border-radius:12px;
+  background:var(--panel);border:1px solid #ff7a3355;font-family:'Press Start 2P',monospace;font-size:12px;color:var(--ember2);letter-spacing:.5px;
+  animation:pendeln 2.6s ease-in-out infinite,leuchten 1.3s ease-in-out infinite}
+/* Balken pendelt leicht und blinkt (Wunsch des Inhabers). */
+@keyframes pendeln{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-5px) rotate(-1.5deg)}75%{transform:translateX(5px) rotate(1.5deg)}}
+@keyframes leuchten{0%,100%{border-color:#ff7a3355;box-shadow:0 0 0 #ff7a3300;color:var(--ember2)}
+  50%{border-color:var(--ember);box-shadow:0 0 22px #ff7a3399,inset 0 0 12px #ff7a3333;color:var(--gold)}}
+.text{margin:22px 0 26px;font-size:16px;color:#cfd6e4;text-align:center}
+.text b{color:var(--gold);font-weight:600}
+.schritt{position:relative;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid #26314499;border-radius:18px;
+  padding:20px 18px 18px 74px;margin-bottom:16px}
+.nr{position:absolute;left:18px;top:20px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+  font-family:'Press Start 2P',monospace;font-size:15px;color:#1a0d05;background:linear-gradient(180deg,var(--gold),var(--ember));
+  box-shadow:0 0 16px #ff7a3366}
+.schritt h2{font-family:'Press Start 2P',monospace;font-size:12px;line-height:1.6;color:var(--text);margin-bottom:6px;letter-spacing:.4px}
+.schritt p{font-size:14px;color:var(--muted);margin-bottom:14px}
+.knopf{display:block;text-align:center;text-decoration:none;font-family:'Press Start 2P',monospace;font-size:12px;letter-spacing:.6px;
+  padding:16px 12px;border-radius:14px;color:#1a0d05;background:linear-gradient(180deg,var(--ember2),var(--ember) 60%,#e2531a);
+  box-shadow:0 4px 0 #8a2e0c,0 0 24px #ff7a3355;transition:transform .08s ease,box-shadow .08s ease}
+.knopf:active{transform:translateY(3px);box-shadow:0 1px 0 #8a2e0c,0 0 18px #ff7a3355}
+.knopf.cyan{color:#05202a;background:linear-gradient(180deg,#a8f0ff,var(--cyan) 60%,#1fb5dc);box-shadow:0 4px 0 #0c5a70,0 0 24px #54e0ff44}
+.knopf.cyan:active{box-shadow:0 1px 0 #0c5a70,0 0 18px #54e0ff44}
+.schritt.ohne{padding-left:18px;margin-bottom:26px}
+.schritt p.klein{font-size:13px;margin:-4px 0 14px}
+.gelb{color:var(--gold);font-weight:600}
+.skizze{background:#fff;border-radius:12px;padding:12px 12px 14px;margin:0 0 12px;color:#202124;font-family:Roboto,Arial,sans-serif;
+  box-shadow:0 0 0 2px #ff7a3366}
+.skopf{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sname{font-size:15px;line-height:1.3}
+.sjoin{font-size:13px;color:#1a73e8;border:1px solid #dadce0;border-radius:6px;padding:6px 10px;font-weight:500;
+  box-shadow:0 0 0 3px var(--gold);animation:tippen 1.2s ease-in-out infinite}
+@keyframes tippen{50%{box-shadow:0 0 0 6px #ffd25788}}
+.spfeil{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--ember)}
+.sleer{margin-top:12px;font-size:11px;color:#5f6368;text-align:center}
+.sicon{margin-right:6px}
+@media (prefers-reduced-motion:reduce){.sjoin{animation:none}}
+.hinweis{font-size:13px;color:var(--muted);text-align:center;margin:6px 0 30px}
+.fragen{background:var(--panel);border:1px solid #26314499;border-radius:18px;padding:6px 18px}
+details{border-bottom:1px solid #26314499;padding:14px 0}
+details:last-child{border-bottom:none}
+summary{cursor:pointer;font-weight:600;font-size:15px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';color:var(--ember);font-family:'Press Start 2P',monospace;font-size:12px}
+details[open] summary::after{content:'−'}
+details p{color:var(--muted);font-size:14px;margin-top:8px}
+footer{text-align:center;color:#5d6678;font-size:12px;margin-top:30px}
+footer a{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.kopf img,.zaehler{animation:none}canvas#brett{display:none}}
+</style>
+</head>
+<body>
+<canvas id="brett" aria-hidden="true"></canvas>
+<div class="schleier"></div>
+<main>
+  <div class="kopf">
+    <img src="icons/icon-512.png" alt="Plinko Rogue">
+    <h1>PLINKO<br>ROGUE</h1>
+    <div class="zaehler"><span>TESTERS WANTED</span></div>
+  </div>
+
+
+  <section class="schritt">
+    <div class="nr">1</div>
+    <h2>JOIN THE GROUP</h2>
+    <p>Use the Google account that is signed in on your phone. On the group page, tap <b class="gelb">“Join group”</b> next to the name:</p>
+    <!-- Skizze der Gruppenseite (Inhaber 02.01.2027: "Das mit Join group
+         muss auf der Seite gezeigt werden"). Externe Tester sahen die
+         Meldung "You don't have permission" und hielten das fuer das Ende. -->
+    <div class="skizze" aria-hidden="true">
+      <div class="skopf"><span class="sname">Plinko Rogue Tester</span><span class="sjoin">Join group</span><span class="spfeil">◀ TAP</span></div>
+      <div class="sleer"><span class="sicon">⊘</span>You don't have permission to access this content</div>
+    </div>
+    <p class="klein">“You don't have permission…” below it is normal. Only the button counts.</p>
+    <a class="knopf" id="lGruppe" href="#" target="_blank" rel="noopener">OPEN GROUP</a>
+  </section>
+
+  <section class="schritt">
+    <div class="nr">2</div>
+    <h2>ACCEPT AND INSTALL</h2>
+    <p>Tap “Become a tester”, then install from the Play Store. If it does not work right away, wait a few minutes.</p>
+    <p class="klein">“App not available”? Then step 1 is missing: join the group first, with the same Google account.</p>
+    <a class="knopf cyan" id="lTest" href="#" target="_blank" rel="noopener">BECOME A TESTER</a>
+  </section>
+
+  <p class="hinweis">Important: keep it installed for 14 days and play now and then. Otherwise Google does not count it.</p>
+
+  <section class="schritt ohne" id="ios">
+    <h2>ON IPHONE OR IPAD?</h2>
+    <p>No test needed. The game is already out and free to download.</p>
+    <a class="knopf" id="lIos" href="#" target="_blank" rel="noopener">GET IT FOR IOS</a>
+  </section>
+
+  <div class="fragen">
+    <details><summary>Does it cost anything?</summary>
+      <p>No. The test version is free. In-game purchases are optional.</p></details>
+    <details><summary>Is there an iPhone version?</summary>
+      <p>Yes, it is already on the App Store and free to download. Testing is only needed on Android.</p></details>
+    <details><summary>Who can see my email address?</summary>
+      <p>Only me as the developer, through the Google group. It is not used for anything else. You can leave at any time.</p></details>
+    <details><summary>What should I test?</summary>
+      <p>Just play. If something feels off or crashes, message me on TikTok.</p></details>
+  </div>
+
+  <footer><a href="privacy.html">Privacy and legal notice</a></footer>
+</main>
+<script>
+/* Ziele an einer Stelle. Die Gruppe legt der Inhaber unter genau
+   diesem Namen an (groups.google.com, Beitritt fuer alle offen). */
+const LINKS = {
+  gruppe: 'https://groups.google.com/g/plinko-rogue-tester',
+  test:   'https://play.google.com/apps/testing/com.plinkorogue.game',
+  ios:    'https://apps.apple.com/app/id6849833662'
+};
+document.getElementById('lGruppe').href = LINKS.gruppe;
+document.getElementById('lTest').href = LINKS.test;
+document.getElementById('lIos').href = LINKS.ios;
+/* Auf dem iPhone steht der App Store ganz oben. */
+if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('.kopf').after(document.getElementById('ios'));
+
+/* Hintergrund: ein Plinko-Brett, durch das Glutkugeln fallen. */
+(() => {
+  const cv = document.getElementById('brett'), cx = cv.getContext('2d');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let W, H, pins = [], kugeln = [], funken = [], dpr = Math.min(2, devicePixelRatio || 1);
+  function aufbau() {
+    W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pins = []; const ab = Math.max(34, Math.min(52, W / 9));
+    for (let r = 0, y = 90; y < H - 40; r++, y += ab * .86)
+      for (let x = (r % 2 ? ab / 2 : 0) + 12; x < W; x += ab) pins.push({ x, y, glut: 0 });
+  }
+  function neueKugel() {
+    kugeln.push({ x: W * (.2 + Math.random() * .6), y: -10, vx: (Math.random() - .5) * .6, vy: 0, r: 5 + Math.random() * 2 });
+  }
+  function schritt() {
+    cx.clearRect(0, 0, W, H);
+    for (const p of pins) {
+      p.glut *= .94;
+      cx.beginPath(); cx.arc(p.x, p.y, 3.2, 0, 7);
+      cx.fillStyle = p.glut > .05 ? `rgba(255,${150 + 80 * p.glut | 0},70,${.35 + .65 * p.glut})` : '#3a4458';
+      if (p.glut > .05) { cx.shadowColor = '#ff7a33'; cx.shadowBlur = 14 * p.glut; }
+      cx.fill(); cx.shadowBlur = 0;
+    }
+    for (const k of kugeln) {
+      k.vy += .12; k.x += k.vx; k.y += k.vy; k.vx *= .995;
+      for (const p of pins) {
+        const dx = k.x - p.x, dy = k.y - p.y, d = Math.hypot(dx, dy), m = k.r + 3.2;
+        if (d < m && d > 0) {
+          const nx = dx / d, ny = dy / d, v = k.vx * nx + k.vy * ny;
+          k.x = p.x + nx * m; k.y = p.y + ny * m;
+          if (v < 0) { k.vx -= 1.6 * v * nx; k.vy -= 1.6 * v * ny; k.vx += (Math.random() - .5) * .5; }
+          p.glut = 1;
+          for (let i = 0; i < 3; i++) funken.push({ x: p.x, y: p.y, vx: (Math.random() - .5) * 2.4, vy: -Math.random() * 2, t: 1 });
+        }
+      }
+      if (k.x < k.r || k.x > W - k.r) k.vx *= -1;
+      const g = cx.createRadialGradient(k.x - 1.5, k.y - 1.5, 1, k.x, k.y, k.r);
+      g.addColorStop(0, '#fff3d6'); g.addColorStop(.5, '#ffb347'); g.addColorStop(1, '#ff4d2e');
+      cx.shadowColor = '#ff7a33'; cx.shadowBlur = 16;
+      cx.beginPath(); cx.arc(k.x, k.y, k.r, 0, 7); cx.fillStyle = g; cx.fill(); cx.shadowBlur = 0;
+    }
+    kugeln = kugeln.filter(k => k.y < H + 20);
+    for (const f of funken) { f.x += f.vx; f.y += f.vy; f.vy += .06; f.t -= .03;
+      cx.fillStyle = `rgba(255,${180 * f.t + 60 | 0},60,${f.t})`; cx.fillRect(f.x, f.y, 2, 2); }
+    funken = funken.filter(f => f.t > 0);
+    if (kugeln.length < 4 && Math.random() < .02) neueKugel();
+    requestAnimationFrame(schritt);
+  }
+  addEventListener('resize', aufbau); aufbau(); neueKugel(); schritt();
+})();
+</script>
+</body>
+</html>
